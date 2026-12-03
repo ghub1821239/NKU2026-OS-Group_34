@@ -23,7 +23,7 @@ void wakeup_proc(struct proc_struct *proc)
     local_intr_restore(intr_flag);
 }
 
-//lab4 徐夏茗 2414025：从 Lab 4 迁移
+//lab4 2414025
 void schedule(void)
 {
     bool intr_flag;

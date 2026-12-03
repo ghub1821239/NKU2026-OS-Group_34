@@ -67,7 +67,7 @@ _save_context:
 
     .macro RESTORE_ALL
 
-    #lab3 徐夏茗 2414025
+    #lab3 2414025
     LOCAL _save_kernel_sp
     LOCAL _restore_context
 
@@ -124,7 +124,7 @@ _restore_context:
 __alltraps:
     SAVE_ALL
 
-    #lab3 徐夏茗 2414025
+    #lab3 2414025
     mv a0, sp
     jal trap
     # sp should be the same as before "jal trap"

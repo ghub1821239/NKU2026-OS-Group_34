@@ -95,7 +95,7 @@ void print_regs(struct pushregs *gpr)
 
 extern struct mm_struct *check_mm_struct;
 
-//lab3 徐夏茗 2414025
+//lab3 2414025
 void interrupt_handler(struct trapframe *tf)
 {
     if (((tf->cause << 1) >> 1) == IRQ_S_TIMER) {
@@ -107,7 +107,7 @@ void interrupt_handler(struct trapframe *tf)
     }
 }
 
-//lab5 function1 徐夏茗 2414025 update exception_handler
+//lab5 function1 2414025 update exception_handler
 void exception_handler(struct trapframe *tf)
 {
     if (tf->cause == CAUSE_USER_ECALL && !trap_in_kernel(tf)) {
@@ -116,6 +116,7 @@ void exception_handler(struct trapframe *tf)
         return;
     }
     print_trapframe(tf);
+    // 非 ecall 是有其他异常，直接杀掉（除零啥的）
     if (!trap_in_kernel(tf) && current != NULL) do_exit(-E_KILLED);
     panic("unhandled supervisor exception");
 }
@@ -152,7 +153,7 @@ void trap(struct trapframe *tf)
     {
         struct trapframe *otf = current->tf;
         current->tf = tf;
-
+        // return (tf->status & SSTATUS_SPP) != 0; 这次出事是从用户程序撞进来的
         bool in_kernel = trap_in_kernel(tf);
 
         trap_dispatch(tf);
@@ -162,8 +163,11 @@ void trap(struct trapframe *tf)
         {
             if (current->flags & PF_EXITING)
             {
+                //do_kill(pid)不会暴力当场kill，而是只往目标的proc->flags上贴一张“死刑字条”PF_EXITING
+                //等被判死刑的这个进程下次从内核准备回用户态时，在门口被这行拦住
                 do_exit(-E_KILLED);
             }
+            // 让出cpu，来自时钟中断&用户 yield
             if (current->need_resched)
             {
                 schedule();

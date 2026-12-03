@@ -181,11 +181,9 @@ int mm_map(struct mm_struct *mm, uintptr_t addr, size_t len, uint32_t vm_flags,
     int ret = -E_INVAL;
 
     struct vma_struct *vma;
-    list_entry_t *head = &mm->mmap_list;
-    for (list_entry_t *p = list_next(head); p != head; p = list_next(p)) {
-        vma = le2vma(p, list_link);
-        if (vma->vm_start >= end) break;
-        if (vma->vm_end > start) return -E_INVAL;
+    if ((vma = find_vma(mm, start)) != NULL && end > vma->vm_start)
+    {
+        goto out;
     }
     ret = -E_NO_MEM;
 
@@ -204,7 +202,7 @@ out:
     return ret;
 }
 
-//lab5 function3 焦宇堃 2413633
+//lab5 function3 2413633
 int dup_mmap(struct mm_struct *to, struct mm_struct *from)
 {
     list_entry_t *head = &from->mmap_list;
@@ -363,7 +361,7 @@ bool user_mem_check(struct mm_struct *mm, uintptr_t addr, size_t len, bool write
             {
                 return 0;
             }
-            if (vma->vm_flags & VM_STACK)
+            if (write && (vma->vm_flags & VM_STACK))
             {
                 if (start < vma->vm_start + PGSIZE)
                 { // check stack start & size

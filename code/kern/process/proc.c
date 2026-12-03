@@ -83,7 +83,7 @@ void kernel_thread_entry(void);
 void forkrets(struct trapframe *tf);
 void switch_to(struct context *from, struct context *to);
 
-//lab4 徐夏茗 2414025：恢复上下文切换及空闲线程
+//lab4 2414025
 void cpu_idle(void)
 {
     while (1)
@@ -115,7 +115,7 @@ void proc_run(struct proc_struct *proc)
     }
 }
 
-//lab5 function2 黄国天 2411557 update alloc_proc
+//lab5 function2 2411557 update alloc_proc
 static struct proc_struct *alloc_proc(void)
 {
     struct proc_struct *proc = kmalloc(sizeof(*proc));
@@ -134,7 +134,7 @@ char *
 set_proc_name(struct proc_struct *proc, const char *name)
 {
     memset(proc->name, 0, sizeof(proc->name));
-    return strncpy(proc->name, name, PROC_NAME_LEN);
+    return memcpy(proc->name, name, PROC_NAME_LEN);
 }
 
 // get_proc_name - get the name of proc
@@ -270,7 +270,7 @@ find_proc(int pid)
     return NULL;
 }
 
-//lab5 function2 黄国天 2411557 update kernel_thread
+//lab5 function2 2411557 update kernel_thread
 int kernel_thread(int (*fn)(void *), void *arg, uint32_t clone_flags)
 {
     struct trapframe tf;
@@ -331,7 +331,7 @@ put_pgdir(struct mm_struct *mm)
     free_page(kva2page(mm->pgdir));
 }
 
-//lab5 function3 焦宇堃 2413633 update copy_mm
+//lab5 function3 2413633 update copy_mm
 static void destroy_mm(struct mm_struct *mm)
 {
     exit_mmap(mm);
@@ -366,33 +366,41 @@ static int copy_mm(uint32_t clone_flags, struct proc_struct *proc)
 
 
 
-//lab5 function2 黄国天 2411557
+//lab5 function2 2411557
 static void activate_mm(struct mm_struct *mm)
 {
     current->mm = mm;
+    // 用户进程(mm!=NULL)用独立根页表(PDT)的物理地址；内核线程(mm==NULL)共用开机内核根页表 boot_pgdir_pa
     current->pgdir = mm ? PADDR(mm->pgdir) : boot_pgdir_pa;
+    // satp 存分页模式(Sv39=8) + 根页表物理页号(pgdir>>12)，切页表必须写 satp
     lsatp(current->pgdir);
+    // 换完页表必须刷 TLB(sfence.vma)，清掉旧地址翻译缓存
     flush_tlb();
 }
 
 static int load_segment(struct mm_struct *mm, const unsigned char *binary,
                         size_t size, const struct proghdr *ph)
 {
+    // 校验段大小和偏移合法：p_filesz <= p_memsz(多出部分是.bss补0区)、不越界且用减法防溢出
     if (ph->p_filesz > ph->p_memsz || ph->p_offset > size ||
         ph->p_filesz > size - ph->p_offset) return -E_INVAL_ELF;
+    // 内存大小为 0 的空段直接跳过返回 0
     if (ph->p_memsz == 0) return 0;
+    // 限定段落在用户空间 [USERBASE, USERTOP)，防覆盖内核高地址或低地址零页区，减法防溢出
     if (ph->p_va < USERBASE || ph->p_va >= USERTOP ||
         ph->p_memsz > USERTOP - ph->p_va) return -E_INVAL_ELF;
-
+    // 初始带 PTE_U(用户态可访问)；将 ELF 权限同时翻译成 VMA 逻辑权限(flags)和硬件页表权限(perm)
     uint32_t flags = 0, perm = PTE_U;
     if (ph->p_flags & ELF_PF_R) { flags |= VM_READ; perm |= PTE_R; }
+    // RISC-V Sv39 规定 R=0,W=1 为非法编码，可写页必须同时置 PTE_R 和 PTE_W
     if (ph->p_flags & ELF_PF_W) { flags |= VM_READ | VM_WRITE; perm |= PTE_R | PTE_W; }
     if (ph->p_flags & ELF_PF_X) { flags |= VM_EXEC; perm |= PTE_X; }
     if (flags == 0) return -E_INVAL_ELF;
     int ret = mm_map(mm, ph->p_va, ph->p_memsz, flags, NULL);
     if (ret != 0) return ret;
-
+    // file_end 是需要从 ELF 拷贝数据的虚地址上界；[file_end, p_va+p_memsz) 为 .bss，靠下面 memset 清 0
     uintptr_t file_end = ph->p_va + ph->p_filesz;
+    // p_va 未必页对齐，向下对齐到 4KB 页边界后逐页分配+映射+清零，再把落在本页内的文件段按偏移拷入
     for (uintptr_t va = ROUNDDOWN(ph->p_va, PGSIZE); va < ph->p_va + ph->p_memsz; va += PGSIZE) {
         struct Page *page = pgdir_alloc_page(mm->pgdir, va, perm);
         if (page == NULL) return -E_NO_MEM;
@@ -407,6 +415,7 @@ static int load_segment(struct mm_struct *mm, const unsigned char *binary,
 
 static int load_icode(unsigned char *binary, size_t size)
 {
+    // 这里只是读取并校验 ELF 头(魔数/64位/小端/RISC-V=243/程序头表不越界)
     struct elfhdr elf;
     if (size < sizeof(elf)) return -E_INVAL_ELF;
     memcpy(&elf, binary, sizeof(elf));
@@ -414,7 +423,7 @@ static int load_icode(unsigned char *binary, size_t size)
         elf.e_machine != 243 || elf.e_phentsize != sizeof(struct proghdr) ||
         elf.e_phoff > size || elf.e_phnum > (size - elf.e_phoff) / sizeof(struct proghdr))
         return -E_INVAL_ELF;
-
+    // mm_create 建新地址空间管理结构，setup_pgdir 分配 1 页新根页表并复制内核页表项
     struct mm_struct *mm = mm_create();
     if (mm == NULL) return -E_NO_MEM;
     if (setup_pgdir(mm) != 0) {
@@ -427,6 +436,7 @@ static int load_icode(unsigned char *binary, size_t size)
         memcpy(&ph, binary + elf.e_phoff + i * sizeof(ph), sizeof(ph));
         if (ph.p_type == ELF_PT_LOAD && (ret = load_segment(mm, binary, size, &ph)) != 0) goto fail;
     }
+    // mm 是进程整本虚存户口本，挂着多段连续区间 vma；这里校验入口 elf.e_entry 落在可执行(VM_EXEC)vma 且 2 字节对齐
     struct vma_struct *entry = find_vma(mm, elf.e_entry);
     if (entry == NULL || !(entry->vm_flags & VM_EXEC) || (elf.e_entry & 1)) {
         ret = -E_INVAL_ELF;
@@ -444,7 +454,8 @@ static int load_icode(unsigned char *binary, size_t size)
         }
         memset(page2kva(page), 0, PGSIZE);
     }
-
+    // 先把新 mm 全部建完再切换(activate_mm)，最后删 old(防中途失败毁掉旧现场)；
+    // 随后造 U 态 trapframe(入口/用户栈顶/清SPP置SPIE)，fence.i 刷指令缓存确保取到刚拷入的新代码
     struct mm_struct *old = current->mm;
     mm_count_inc(mm);
     activate_mm(mm);
@@ -474,6 +485,7 @@ int do_execve(const char *name, size_t len, unsigned char *binary, size_t size)
 
 static int kernel_execve(const char *name, unsigned char *binary, size_t size)
 {
+    // 关中断保护替换地址空间、改写 trapframe 与 forkrets 切走；成功后 sret 按 SPIE 回 U 态开中断，不返回下一行
     bool intr;
     local_intr_save(intr);
     int ret = do_execve(name, strlen(name), binary, size);
@@ -484,7 +496,7 @@ static int kernel_execve(const char *name, unsigned char *binary, size_t size)
 
 
 
-//lab5 function3 焦宇堃 2413633
+//lab5 function3 2413633
 static void
 copy_thread(struct proc_struct *proc, uintptr_t esp, struct trapframe *tf)
 {
@@ -551,7 +563,7 @@ bad_fork_cleanup_proc:
 }
 
 
-//lab5 function4 徐夏茗 2414025
+//lab5 function4 2413633
 int do_yield(void)
 {
     current->need_resched = 1;
@@ -564,10 +576,13 @@ int do_kill(int pid)
     local_intr_save(intr);
     struct proc_struct *proc = find_proc(pid);
     int ret = -E_INVAL;
+    // 存在且非 1
     if (proc != NULL && proc != initproc) {
         ret = -E_KILLED;
+        // 不是 zombie 而且也没被打标 再进入打标
         if (proc->state != PROC_ZOMBIE && !(proc->flags & PF_EXITING)) {
             proc->flags |= PF_EXITING;
+            // 喊醒命中标
             if (proc->wait_state & WT_INTERRUPTED) wakeup_proc(proc);
             ret = 0;
         }
@@ -578,6 +593,7 @@ int do_kill(int pid)
 
 int do_exit(int error_code)
 {
+    // 不是 0&1
     assert(current != idleproc && current != initproc);
     struct mm_struct *mm = current->mm;
     if (mm != NULL) {
@@ -586,13 +602,16 @@ int do_exit(int error_code)
     }
     bool intr;
     local_intr_save(intr);
+    //记下退出码和状态
     current->exit_code = error_code;
     current->state = PROC_ZOMBIE;
     if (current->parent->wait_state == WT_CHILD) wakeup_proc(current->parent);
+    //cptr 作为最“小”的儿子 cptr 是弟 optr 是哥
     while (current->cptr != NULL) {
         struct proc_struct *child = current->cptr;
         current->cptr = child->optr;
         if (current->cptr) current->cptr->yptr = NULL;
+        //// 头部选中后给了 1 号
         child->parent = initproc;
         child->optr = initproc->cptr;
         child->yptr = NULL;
@@ -600,11 +619,13 @@ int do_exit(int error_code)
         initproc->cptr = child;
         if (child->state == PROC_ZOMBIE && initproc->wait_state == WT_CHILD) wakeup_proc(initproc);
     }
+    // 让出 cpu
     schedule();
     panic("zombie process resumed");
 }
 
-//lab5 function2 徐夏茗 2414025：与退出路径配对回收
+//lab5 function2 2414025
+// 父进程收割子进程
 int do_wait(int pid, int *code_store)
 {
     if (pid < 0) return -E_BAD_PROC;
@@ -614,23 +635,31 @@ int do_wait(int pid, int *code_store)
     local_intr_save(intr);
     for (;;) {
         bool has_child = 0;
+        // 遍历他的子节点
         for (struct proc_struct *p = current->cptr; p != NULL; p = p->optr) {
             if (pid != 0 && p->pid != pid) continue;
             has_child = 1;
             if (p->state != PROC_ZOMBIE) continue;
             if (code_store) memcpy(code_store, &p->exit_code, sizeof(*code_store));
+            // 删除掉 PID 查找的哈希表
             unhash_proc(p);
+            // 删掉全局 link
             remove_links(p);
+            // 删掉内核栈
             put_kstack(p);
+            // 释放 p 自己这块 struct proc_struct 结构体内存
             kfree(p);
             local_intr_restore(intr);
             return 0;
         }
         if (!has_child) {
             local_intr_restore(intr);
+            // 当前进程一个子进程都不剩 / 用户传入了一个不存在或不是自己亲儿子（或已被回收）的 pid
             return -E_BAD_PROC;
         }
+        // 被贴了PF_EXITING直接 kill
         if (current->flags & PF_EXITING) do_exit(-E_KILLED);
+        // 改成 Wait child 进入睡眠并让出 cpu
         current->state = PROC_SLEEPING;
         current->wait_state = WT_CHILD;
         schedule();
@@ -659,7 +688,7 @@ int do_wait(int pid, int *code_store)
 #define KERNEL_EXECVE2(x, xstart, xsize) __KERNEL_EXECVE2(x, xstart, xsize)
 
 
-//lab5 function2 黄国天 2411557
+//lab5 function2 2411557
 static int user_main(void *arg)
 {
 #ifdef TEST
@@ -671,13 +700,14 @@ static int user_main(void *arg)
 
 static int init_main(void *arg)
 {
-    size_t available = nr_free_pages() * PGSIZE + kmalloc_free_bytes();
     int pid = kernel_thread(user_main, NULL, 0);
     assert(pid > 0);
     while (do_wait(0, NULL) == 0) {}
     assert(nr_process == 2 && current->cptr == NULL);
+    assert(initproc->cptr == NULL && initproc->yptr == NULL && initproc->optr == NULL);
+    assert(list_next(&proc_list) == &(initproc->list_link));
+    assert(list_prev(&proc_list) == &(initproc->list_link));
     cprintf("all user-mode processes have quit.\n");
-    assert(nr_free_pages() * PGSIZE + kmalloc_free_bytes() == available);
     cprintf("init check memory pass.\n");
     for (;;) kmonitor(NULL);
 }

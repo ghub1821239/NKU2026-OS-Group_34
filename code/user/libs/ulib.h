@@ -32,7 +32,5 @@ int kill(int pid);
 int getpid(void);
 void print_pgdir(void);
 
-int exec(const char *name, size_t len, unsigned char *binary, size_t size);
-
 #endif /* !__USER_LIBS_ULIB_H__ */
 

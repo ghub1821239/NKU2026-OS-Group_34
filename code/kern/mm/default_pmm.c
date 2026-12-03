@@ -3,7 +3,7 @@
 #include <string.h>
 #include <default_pmm.h>
 
-//lab2 焦宇堃 2413633：从 Lab 4 迁移
+//lab2 2413633
 free_area_t free_area;
 
 #define free_list (free_area.free_list)

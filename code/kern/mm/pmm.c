@@ -88,7 +88,7 @@ size_t nr_free_pages(void)
     return ret;
 }
 
-//lab2 焦宇堃 2413633：从 Lab 4 迁移
+//lab2 2413633
 #ifndef PHYSICAL_MEMORY_END
 #define PHYSICAL_MEMORY_END 0x88000000
 #endif
@@ -324,26 +324,63 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
     assert(start % PGSIZE == 0 && end % PGSIZE == 0);
     assert(USER_ACCESS(start, end));
 
-    // exit_mmap has already unmapped every leaf. A directory can span VMAs.
-    for (uintptr_t va = ROUNDDOWN(start, PTSIZE); va < end; va += PTSIZE) {
-        pde_t *root = &pgdir[PDX1(va)];
-        if (!(*root & PTE_V)) continue;
-        pde_t *dir = page2kva(pde2page(*root));
-        pde_t *slot = &dir[PDX0(va)];
-        if (*slot & PTE_V) {
-            free_page(pde2page(*slot));
-            *slot = 0;
+    uintptr_t d1start, d0start;
+    int free_pt, free_pd0;
+    pde_t *pd0, *pt, pde1, pde0;
+    d1start = ROUNDDOWN(start, PDSIZE);
+    d0start = ROUNDDOWN(start, PTSIZE);
+    do
+    {
+        // level 1 page directory entry
+        pde1 = pgdir[PDX1(d1start)];
+        // if there is a valid entry, get into level 0
+        // and try to free all page tables pointed to by
+        // all valid entries in level 0 page directory,
+        // then try to free this level 0 page directory
+        // and update level 1 entry
+        if (pde1 & PTE_V)
+        {
+            pd0 = page2kva(pde2page(pde1));
+            // try to free all page tables
+            free_pd0 = 1;
+            do
+            {
+                pde0 = pd0[PDX0(d0start)];
+                if (pde0 & PTE_V)
+                {
+                    pt = page2kva(pde2page(pde0));
+                    // try to free page table
+                    free_pt = 1;
+                    for (int i = 0; i < NPTEENTRY; i++)
+                        if (pt[i] & PTE_V)
+                        {
+                            free_pt = 0;
+                            break;
+                        }
+                    // free it only when all entry are already invalid
+                    if (free_pt)
+                    {
+                        free_page(pde2page(pde0));
+                        pd0[PDX0(d0start)] = 0;
+                    }
+                }
+                else
+                    free_pd0 = 0;
+                d0start += PTSIZE;
+            } while (d0start != 0 && d0start < d1start + PDSIZE && d0start < end);
+            // free level 0 page directory only when all pde0s in it are already invalid
+            if (free_pd0)
+            {
+                free_page(pde2page(pde1));
+                pgdir[PDX1(d1start)] = 0;
+            }
         }
-        size_t i = 0;
-        while (i < NPTEENTRY && !(dir[i] & PTE_V)) i++;
-        if (i == NPTEENTRY) {
-            free_page(pde2page(*root));
-            *root = 0;
-        }
-    }
+        d1start += PDSIZE;
+        d0start = d1start;
+    } while (d1start != 0 && d1start < end);
 }
 
-//lab5 function3 焦宇堃 2413633
+//lab5 function3 2413633
 int copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool share)
 {
     for (uintptr_t va = start; va < end; va += PGSIZE) {
@@ -365,7 +402,7 @@ int copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool shar
     return 0;
 }
 
-//lab4 焦宇堃 2413633：从 Lab 4 迁移
+//lab4 2413633
 int page_insert(pde_t *pgdir, struct Page *page, uintptr_t la, uint32_t perm)
 {
     pte_t *ptep = get_pte(pgdir, la, 1);
@@ -570,7 +607,7 @@ static const char *perm2str(int perm)
 {
     static char str[4];
     str[0] = (perm & PTE_U) ? 'u' : '-';
-    str[1] = (perm & PTE_R) ? 'r' : '-';
+    str[1] = 'r';
     str[2] = (perm & PTE_W) ? 'w' : '-';
     str[3] = '\0';
     return str;

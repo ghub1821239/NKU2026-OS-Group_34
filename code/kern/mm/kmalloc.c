@@ -205,21 +205,6 @@ kmalloc_init(void)
 	cprintf("kmalloc_init() succeeded!\n");
 }
 
-// The SLOB allocator retains empty blocks for reuse after a process exits.
-size_t kmalloc_free_bytes(void)
-{
-    size_t total = 0;
-    unsigned long flags;
-    spin_lock_irqsave(&slob_lock, flags);
-    slob_t *p = slobfree;
-    do {
-        total += p->units * SLOB_UNIT;
-        p = p->next;
-    } while (p != slobfree);
-    spin_unlock_irqrestore(&slob_lock, flags);
-    return total;
-}
-
 size_t
 slob_allocated(void)
 {

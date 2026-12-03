@@ -1,6 +1,6 @@
 #include <riscv.h>
 
-//lab4 徐夏茗 2414025：从 Lab 4 迁移
+//lab4 2414025
 .text
 .globl switch_to
 switch_to:

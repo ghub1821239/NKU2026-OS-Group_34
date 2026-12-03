@@ -5,23 +5,17 @@
 #include <stdio.h>
 #include <pmm.h>
 #include <assert.h>
-
-
 #include <error.h>
 
-//lab5 function1 徐夏茗 2414025
-static int sys_exit(uint64_t arg[]) { return do_exit(arg[0]); }
-static int sys_fork(uint64_t arg[]) { return do_fork(0, current->tf->gpr.sp, current->tf); }
-static int sys_wait(uint64_t arg[]) { return do_wait(arg[0], (int *)arg[1]); }
-static int sys_exec(uint64_t arg[])
-{
-    return do_execve((const char *)arg[0], arg[1], (unsigned char *)arg[2], arg[3]);
-}
-static int sys_yield(uint64_t arg[]) { return do_yield(); }
-static int sys_kill(uint64_t arg[]) { return do_kill(arg[0]); }
-static int sys_getpid(uint64_t arg[]) { return current->pid; }
-static int sys_putc(uint64_t arg[]) { cputchar(arg[0]); return 0; }
-static int sys_pgdir(uint64_t arg[]) { print_pgdir(); return 0; }
+static int sys_exit(uint64_t arg[]);
+static int sys_fork(uint64_t arg[]);
+static int sys_wait(uint64_t arg[]);
+static int sys_exec(uint64_t arg[]);
+static int sys_yield(uint64_t arg[]);
+static int sys_kill(uint64_t arg[]);
+static int sys_getpid(uint64_t arg[]);
+static int sys_putc(uint64_t arg[]);
+static int sys_pgdir(uint64_t arg[]);
 
 static int (*syscalls[])(uint64_t arg[]) = {
     [SYS_exit]              sys_exit,
@@ -37,9 +31,25 @@ static int (*syscalls[])(uint64_t arg[]) = {
 
 #define NUM_SYSCALLS        ((sizeof(syscalls)) / (sizeof(syscalls[0])))
 
+//lab5 function1 2414025
+static int sys_exit(uint64_t arg[]) { return do_exit(arg[0]); }
+static int sys_fork(uint64_t arg[]) { return do_fork(0, current->tf->gpr.sp, current->tf); }
+static int sys_wait(uint64_t arg[]) { return do_wait(arg[0], (int *)arg[1]); }
+static int sys_exec(uint64_t arg[])
+{
+    return do_execve((const char *)arg[0], arg[1], (unsigned char *)arg[2], arg[3]);
+}
+static int sys_yield(uint64_t arg[]) { return do_yield(); }
+static int sys_kill(uint64_t arg[]) { return do_kill(arg[0]); }
+static int sys_getpid(uint64_t arg[]) { return current->pid; }
+static int sys_putc(uint64_t arg[]) { cputchar(arg[0]); return 0; }
+static int sys_pgdir(uint64_t arg[]) { print_pgdir(); return 0; }
+
 void syscall(void)
 {
+    // 全部的 32 个寄存器拿到
     struct pushregs *r = &current->tf->gpr;
+    // 拿到调用号
     uint64_t num = r->a0;
     uint64_t args[] = {r->a1, r->a2, r->a3, r->a4, r->a5};
     r->a0 = (num < NUM_SYSCALLS && syscalls[num]) ? syscalls[num](args) : -E_INVAL;
