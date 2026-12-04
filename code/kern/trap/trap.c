@@ -115,6 +115,12 @@ void exception_handler(struct trapframe *tf)
         syscall();
         return;
     }
+    // lab5 challenge 2411557: retry the same store after resolving private COW.
+    if (tf->cause == CAUSE_STORE_PAGE_FAULT && current != NULL && current->mm != NULL) {
+        int ret = cow_resolve(current->mm, tf->tval);
+        if (ret == 0) return;
+        if (!trap_in_kernel(tf) && ret == -E_NO_MEM) do_exit(ret);
+    }
     print_trapframe(tf);
     // 非 ecall 是有其他异常，直接杀掉（除零啥的）
     if (!trap_in_kernel(tf) && current != NULL) do_exit(-E_KILLED);

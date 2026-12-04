@@ -1,0 +1,20 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[New Thread 0x7ffff6391640 (LWP 154244)]
+[New Thread 0x7ffff5b0f640 (LWP 154245)]
+[TCG sret] pc=0xffffffffc0200e0a opcode=0x10200073; gen_helper_sret emits runtime helper
+[TCG ecall] pc=0x8000a2 opcode=0x73; generate_exception emits raise_exception helper
+[ecall before] priv=0 pc=0x8000a2 sepc=0x800020 scause=0x8000000000000005 mstatus=0x8000000000046002 stvec=0xffffffffc0200d44 medeleg=0xb109
+#0  riscv_cpu_do_interrupt (cs=0x5555562fefd0) at /home/huang/OS/tools/qemu-4.1.1/target/riscv/cpu_helper.c:507
+#1  0x0000555555857644 in cpu_handle_exception (cpu=0x5555562fefd0, ret=0x7ffff5b0e68c) at /home/huang/OS/tools/qemu-4.1.1/accel/tcg/cpu-exec.c:506
+#2  0x0000555555857cdf in cpu_exec (cpu=0x5555562fefd0) at /home/huang/OS/tools/qemu-4.1.1/accel/tcg/cpu-exec.c:712
+#3  0x000055555580a2fb in tcg_cpu_exec (cpu=0x5555562fefd0) at /home/huang/OS/tools/qemu-4.1.1/cpus.c:1435
+
+[ecall after] priv=1 pc=0xffffffffc0200d44 sepc=0x8000a2 scause=0x8 mstatus=0x8000000000046020 stvec=0xffffffffc0200d44 medeleg=0xb109
+[sret before] priv=1 pc=0xffffffffc0200e0a sepc=0x8000a6 scause=0x8 mstatus=0x8000000000046020 stvec=0xffffffffc0200d44 medeleg=0xb109
+#0  helper_sret (env=0x5555563079e0, cpu_pc_deb=18446744072637910538) at /home/huang/OS/tools/qemu-4.1.1/target/riscv/op_helper.c:76
+#1  0x00007fffee000122 in code_gen_buffer ()
+#2  0x0000555555856b20 in cpu_tb_exec (cpu=0x5555562fefd0, itb=0x7fffee000040 <code_gen_buffer+19>) at /home/huang/OS/tools/qemu-4.1.1/accel/tcg/cpu-exec.c:173
+#3  0x0000555555857966 in cpu_loop_exec_tb (cpu=0x5555562fefd0, tb=0x7fffee000040 <code_gen_buffer+19>, last_tb=0x7ffff5b0e698, tb_exit=0x7ffff5b0e690) at /home/huang/OS/tools/qemu-4.1.1/accel/tcg/cpu-exec.c:621
+
+[sret after] priv=0 pc=0xffffffffc0200e0a sepc=0x8000a6 scause=0x8 mstatus=0x8000000000046002 stvec=0xffffffffc0200d44 medeleg=0xb109

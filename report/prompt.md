@@ -177,3 +177,75 @@ post-condition:
 1. do_yield 将 current->need_resched 置 1 并返回 0；
 2. do_kill 在关中断下查找目标：不存在或是 initproc 返回 -E_INVAL；已是 PROC_ZOMBIE 或已有 PF_EXITING 返回 -E_KILLED；否则置 PF_EXITING，若 wait_state & WT_INTERRUPTED 则 wakeup_proc(proc)，恢复中断返回 0。
 ```
+
+# 5. Challenge 一：Copy on Write
+
+## 5.1 COW 共享、写缺页与内核写入
+
+```markdown
+【prompt】
+在现有 Lab5 用户进程框架上实现写时复制 COW。普通 fork 时让父子共享用户物理页并增加引用计数，把父子页表里原本可写的映射清掉 PTE_W 并打上基于 Sv39 软件保留位的 PTE_COW 标志，同时刷新父进程 TLB，原本只读的代码和数据继续只读共享。新增 cow_resolve 接口供写缺页和内核写入复用，触发合法的 CAUSE_STORE_PAGE_FAULT 时按引用计数决定复制新页还是原地恢复可写，处理完保持 tf->epc 不变重试原指令。内核的 copy_to_user 和 do_wait 写回退出码也要先完成 COW 检查与分离。另外检查跨 VMA 回收页表的路径，确认整张中间页目录为空后再清目录项、刷 TLB 并释放页表页。除此之外不要修改其他无关文件或已有接口。
+【rely】
+kern/mm/mmu.h 的 PTE_SOFT、PTE_V、PTE_U、PTE_R、PTE_W、PTE_X、PTE_A、PTE_D；pmm.c 的 copy_range、get_pte、page_insert、page_remove_pte、tlb_invalidate；pmm.h 的物理页引用计数与地址转换；vmm.c 的 dup_mmap、find_vma、user_mem_check、copy_to_user；trap.c 的 exception_handler；trapframe 的 tval 和 epc；riscv.h 的 CAUSE_STORE_PAGE_FAULT；单 hart 下的 local_intr_save 和 local_intr_restore 等；
+【guarantee】
+修改集中在 mmu.h、pmm.c、vmm.c、vmm.h、trap.c 以及直接涉及用户内存写回的路径，保留 copy_range 的 share 参数语义和 CLONE_VM 共享 mm 行为，保持原有系统调用接口与进程管理逻辑不变。
+【specification】
+post-condition:
+1. share 为 0 的私有 fork 直接建立共享映射并增加引用计数，父子可写页清 PTE_W、置 PTE_COW 并刷父进程 TLB，重复 fork 保留已有 COW 标志；share 为 1 保持显式共享，纯只读页继续保持只读映射；
+2. cow_resolve 同时校验用户地址范围、VMA 的 VM_WRITE、栈保护页约束以及带 PTE_COW 的有效用户叶项；引用数大于 1 时申请新页拷贝并替换映射，等于 1 时原地清 COW 恢复可写，分配失败返回 -E_NO_MEM 且保持原 PTE、页内容与引用计数不变；
+3. 用户态和内核态访问合法用户 COW 页引起的写缺页都能恢复并重试原指令，非法异常沿用原有终止进程或 panic 路径；
+4. copy_to_user 逐页重新检查权限并完成 COW 分离，检查到写入期间全程关中断，每次通过当前物理页的内核映射写入；页表更新先于 TLB 失效、TLB 失效先于旧页回收，用编译器屏障保序；跨 VMA 清理页表时检查整张中间目录为空后再清目录项、刷 TLB 并回收，确保退出、exec、wait 及失败 fork 后空闲页数完全恢复。
+
+```
+
+## 5.2 COW 测试与 Dirty COW 类问题模拟
+
+```markdown
+【prompt】
+给上面的 COW 实现补一套内核态和用户态测试，用来区分立即复制、错误共享和正确的写时复制，同时回归验证原有的 Lab5 系统调用和用户程序。再对照 Dirty COW 里权限检查和映射变化脱节的思路，在当前内核中写一个确定性交错测试，先模拟缓存旧共享页指针、经历 COW 分离后仍沿旧指针写入导致跨进程污染的现象，再验证实时重查映射的写入路径能够拦截这类问题，以及 VMA 撤销写权限后的拦截效果。所有测试加超时运行并保留实测日志。
+【rely】
+tools/grade.sh、tools/inject.py、user/exit.c、forktest.c；Page 引用计数、nr_free_pages、get_page、get_pte；mm_create、mm_map、dup_mmap、exit_mmap；cow_resolve、copy_to_user；fork、waitpid、yield、exit；QEMU 4.1.1 和 gdb-multiarch 等；
+【guarantee】
+新增独立的 tools/test_cow.c、用户态 COW 测试和运行脚本，测试钩子和故意构造的错误写入只放在临时源码副本与测试文件中，构建产物和日志输出到临时目录，不改动原有评分脚本和仓库已有文件。
+【specification】
+post-condition:
+1. 内核测试直接检查父子 PPN 相同、引用计数增加、双方可写位清零以及只读页无 COW 标志，覆盖双向写入隔离、连续 fork、单引用恢复可写、重复恢复、空洞和保护页拦截、分配失败回滚及退出后的引用与空闲页恢复；
+2. 用户测试实际触发写缺页，覆盖全局数据、用户栈、跨页写入、父子各自写入、嵌套 fork、waitpid 向 COW 页写回退出码，以及写只读段触发子进程终止；
+3. 确定性交错测试复现旧共享页指针写入破坏隔离的现象，并验证实时重查当前映射的写入路径和 VMA 撤销写权限后的拦截回归；
+4. 所有测试均设置超时，完整记录实际得分与通过日志，失败时保留日志定位修复。
+
+```
+
+## 5.3 COW 设计说明
+
+```markdown
+【prompt】
+根据实际完成的 COW 代码和测试日志，在 report/report.md 的扩展练习部分写清 Challenge 一设计说明。主要写清代码改动点、权限与引用计数不变量、页面状态转换、失败回滚处理、Dirty COW 类问题的模拟与修复，并附上测试命令和实测结果。
+【rely】
+本次 COW 实现与测试文件、指导书 Challenge 要求、实际运行日志、Dirty COW 公开说明及对应的 Linux 原始修复提交等；
+【guarantee】
+使用简洁清晰的 Markdown 编写 report/report.md 的对应部分，保留小组原始提示词，代码引用指向仓库内实际可访问的路径。
+【specification】
+post-condition:
+1. 梳理独占可写、共享只读 COW、单引用 COW、分离后独占可写、纯只读和释放等页面状态与触发条件，说明权限与引用计数不变量和分配失败时的处理流程；
+2. 解释写缺页恢复时 tf->epc 保持不变的原因，以及内核写入路径同样需要处理 COW 的原因；
+3. 说明本实验旧页指针交错模拟与真实 Linux Dirty COW 在文件页缓存、madvise、/proc/self/mem 等机制上的范围差异，附上测试命令与实测日志结果。
+
+```
+
+# 6. 分支任务：双 GDB 观察系统调用与返回
+
+```markdown
+【prompt】
+用带调试信息的 QEMU 4.1.1 和宿主机、客户机双 GDB 观察 hello 程序的一次系统调用和返回。客户机 GDB 同时加载内核和用户 ELF 符号，在 ecall、Trap 入口、内核 syscall、sret 和用户返回点记录寄存器状态；宿主机 GDB 跟踪 QEMU 的翻译函数和运行时异常处理函数。最后结合源码与调用栈解释 TCG 动态执行机制，并整理实际调试中遇到的问题。
+【rely】
+make build-hello；bin/kernel、obj/__user_hello.out；trapentry.S、trap.c、kern/syscall/syscall.c、user/libs/syscall.c；QEMU 中 trans_privileged.inc.c 的 trans_ecall 和 trans_sret、translate.c 的 generate_exception、cpu_helper.c 的 riscv_cpu_do_interrupt、op_helper.c 的 helper_sret；GDB 条件断点、反汇编与返回断点等；
+【guarantee】
+在临时源码副本中构建和调试，不修改仓库业务代码和原有评分脚本；宿主机 GDB 启动 QEMU 后通过独立端口接入客户机 GDB，断点地址按本次反汇编确定，调试日志留档到报告 records 目录。
+【specification】
+post-condition:
+1. 在同一次系统调用上实测记录 ecall 前的 PC、sp、a0、a1，进内核后的 sepc、scause，以及 sret 返回后的 PC、sp、a0 和模拟特权级，验证 epc 前移 4 字节、U 到 S 再回 U 的切换和返回值传递；
+2. 解释异常委托条件、CSR 更新及用户栈与内核栈关系，区分翻译阶段的 trans_* 函数和运行阶段的 helper_* 函数；
+3. 针对本机跨特权级单步或 CSR 读取受限等调试问题，用前后断点结合宿主机模拟器状态交叉验证，并对照实际调用栈说明动态生成代码的执行过程，联系 Lab2 地址翻译调试中的 TCG 框架。
+
+```
