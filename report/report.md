@@ -62,7 +62,9 @@ AI 工具使用情况记录如下：
 
 | 成员 | AI 工具 | 模型 | 使用环节 |
 | --- | --- | --- | --- |
-| 黄国天 | Codex | GPT-6 系列 | Challenge 提示词、COW 实现、测试与错误定位、QEMU 调试和报告整理 |
+| 黄国天 | Codex | GPT-6 系列 | Challenge 提示词、COW 实现、测试与错误定位和报告整理 |
+| 焦宇堃 | Claude Code | DeepSeek-V4-Flash | 功能模块三（`copy_mm`、`copy_thread`、`do_fork`、`dup_mmap`、`copy_range`）、功能模块四（`do_exit`、`do_yield`、`do_kill`）的提示词、代码实现与QEMU调试 |
+| 徐夏茗 | Claude Code | DeepSeek-V4-Flash | Trap 双向返回（`RESTORE_ALL`）、功能模块一（`exception_handler`、`syscall` 分发）及 `do_wait` 等待回收的提示词、代码实现 |
 
 各模块的提示词保存在 [prompt.md](prompt.md)。实际开发时先根据已有接口和预期行为定好约束，生成代码后再结合源码和测试用例逐项核对执行路径、权限检查与内存回收。
 
