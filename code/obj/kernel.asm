@@ -111,6 +111,7 @@ ffffffffc020008e:	091000ef          	jal	ra,ffffffffc020091e <idt_init>
 
     vmm_init();  // init virtual memory management
 ffffffffc0200092:	5d0020ef          	jal	ra,ffffffffc0202662 <vmm_init>
+    // 0 号搞完之后
     proc_init(); // init process table
 ffffffffc0200096:	7b6040ef          	jal	ra,ffffffffc020484c <proc_init>
 
@@ -118,7 +119,7 @@ ffffffffc0200096:	7b6040ef          	jal	ra,ffffffffc020484c <proc_init>
 ffffffffc020009a:	7b0000ef          	jal	ra,ffffffffc020084a <clock_init>
     intr_enable(); // enable irq interrupt
 ffffffffc020009e:	075000ef          	jal	ra,ffffffffc0200912 <intr_enable>
-
+    // 1 号接棒
     cpu_idle(); // run idle process
 ffffffffc02000a2:	1a1030ef          	jal	ra,ffffffffc0203a42 <cpu_idle>
 
@@ -2900,7 +2901,7 @@ ffffffffc0201472:	bf5d                	j	ffffffffc0201428 <page_insert+0x66>
 ffffffffc0201474:	8e7ff0ef          	jal	ra,ffffffffc0200d5a <pa2page.part.0>
 
 ffffffffc0201478 <copy_range>:
-{
+int copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool share) {
 ffffffffc0201478:	7119                	addi	sp,sp,-128
 ffffffffc020147a:	fc86                	sd	ra,120(sp)
 ffffffffc020147c:	f8a2                	sd	s0,112(sp)
@@ -3758,7 +3759,7 @@ ffffffffc0201b26:	00004697          	auipc	a3,0x4
 ffffffffc0201b2a:	29268693          	addi	a3,a3,658 # ffffffffc0205db8 <commands+0xaf0>
 ffffffffc0201b2e:	00004617          	auipc	a2,0x4
 ffffffffc0201b32:	d9260613          	addi	a2,a2,-622 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201b36:	23e00593          	li	a1,574
+ffffffffc0201b36:	24800593          	li	a1,584
 ffffffffc0201b3a:	00004517          	auipc	a0,0x4
 ffffffffc0201b3e:	d4650513          	addi	a0,a0,-698 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201b42:	e9cfe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3767,14 +3768,14 @@ ffffffffc0201b46:	00004697          	auipc	a3,0x4
 ffffffffc0201b4a:	23268693          	addi	a3,a3,562 # ffffffffc0205d78 <commands+0xab0>
 ffffffffc0201b4e:	00004617          	auipc	a2,0x4
 ffffffffc0201b52:	d7260613          	addi	a2,a2,-654 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201b56:	23d00593          	li	a1,573
+ffffffffc0201b56:	24700593          	li	a1,583
 ffffffffc0201b5a:	00004517          	auipc	a0,0x4
 ffffffffc0201b5e:	d2650513          	addi	a0,a0,-730 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201b62:	e7cfe0ef          	jal	ra,ffffffffc02001de <__panic>
 ffffffffc0201b66:	86d6                	mv	a3,s5
 ffffffffc0201b68:	00004617          	auipc	a2,0x4
 ffffffffc0201b6c:	cf060613          	addi	a2,a2,-784 # ffffffffc0205858 <commands+0x590>
-ffffffffc0201b70:	23d00593          	li	a1,573
+ffffffffc0201b70:	24700593          	li	a1,583
 ffffffffc0201b74:	00004517          	auipc	a0,0x4
 ffffffffc0201b78:	d0c50513          	addi	a0,a0,-756 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201b7c:	e62fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3791,7 +3792,7 @@ ffffffffc0201b9c:	00004697          	auipc	a3,0x4
 ffffffffc0201ba0:	eac68693          	addi	a3,a3,-340 # ffffffffc0205a48 <commands+0x780>
 ffffffffc0201ba4:	00004617          	auipc	a2,0x4
 ffffffffc0201ba8:	d1c60613          	addi	a2,a2,-740 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201bac:	1ff00593          	li	a1,511
+ffffffffc0201bac:	20900593          	li	a1,521
 ffffffffc0201bb0:	00004517          	auipc	a0,0x4
 ffffffffc0201bb4:	cd050513          	addi	a0,a0,-816 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201bb8:	e26fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3816,7 +3817,7 @@ ffffffffc0201bf0:	00004697          	auipc	a3,0x4
 ffffffffc0201bf4:	30068693          	addi	a3,a3,768 # ffffffffc0205ef0 <commands+0xc28>
 ffffffffc0201bf8:	00004617          	auipc	a2,0x4
 ffffffffc0201bfc:	cc860613          	addi	a2,a2,-824 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201c00:	24f00593          	li	a1,591
+ffffffffc0201c00:	25900593          	li	a1,601
 ffffffffc0201c04:	00004517          	auipc	a0,0x4
 ffffffffc0201c08:	c7c50513          	addi	a0,a0,-900 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201c0c:	dd2fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3825,7 +3826,7 @@ ffffffffc0201c10:	00004697          	auipc	a3,0x4
 ffffffffc0201c14:	ed868693          	addi	a3,a3,-296 # ffffffffc0205ae8 <commands+0x820>
 ffffffffc0201c18:	00004617          	auipc	a2,0x4
 ffffffffc0201c1c:	ca860613          	addi	a2,a2,-856 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201c20:	20700593          	li	a1,519
+ffffffffc0201c20:	21100593          	li	a1,529
 ffffffffc0201c24:	00004517          	auipc	a0,0x4
 ffffffffc0201c28:	c5c50513          	addi	a0,a0,-932 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201c2c:	db2fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3834,7 +3835,7 @@ ffffffffc0201c30:	00004697          	auipc	a3,0x4
 ffffffffc0201c34:	e8868693          	addi	a3,a3,-376 # ffffffffc0205ab8 <commands+0x7f0>
 ffffffffc0201c38:	00004617          	auipc	a2,0x4
 ffffffffc0201c3c:	c8860613          	addi	a2,a2,-888 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201c40:	20400593          	li	a1,516
+ffffffffc0201c40:	20e00593          	li	a1,526
 ffffffffc0201c44:	00004517          	auipc	a0,0x4
 ffffffffc0201c48:	c3c50513          	addi	a0,a0,-964 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201c4c:	d92fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3843,7 +3844,7 @@ ffffffffc0201c50:	00004697          	auipc	a3,0x4
 ffffffffc0201c54:	f2068693          	addi	a3,a3,-224 # ffffffffc0205b70 <commands+0x8a8>
 ffffffffc0201c58:	00004617          	auipc	a2,0x4
 ffffffffc0201c5c:	c6860613          	addi	a2,a2,-920 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201c60:	20d00593          	li	a1,525
+ffffffffc0201c60:	21700593          	li	a1,535
 ffffffffc0201c64:	00004517          	auipc	a0,0x4
 ffffffffc0201c68:	c1c50513          	addi	a0,a0,-996 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201c6c:	d72fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3851,7 +3852,7 @@ ffffffffc0201c6c:	d72fe0ef          	jal	ra,ffffffffc02001de <__panic>
 ffffffffc0201c70:	86da                	mv	a3,s6
 ffffffffc0201c72:	00004617          	auipc	a2,0x4
 ffffffffc0201c76:	be660613          	addi	a2,a2,-1050 # ffffffffc0205858 <commands+0x590>
-ffffffffc0201c7a:	20c00593          	li	a1,524
+ffffffffc0201c7a:	21600593          	li	a1,534
 ffffffffc0201c7e:	00004517          	auipc	a0,0x4
 ffffffffc0201c82:	c0250513          	addi	a0,a0,-1022 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201c86:	d58fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3859,7 +3860,7 @@ ffffffffc0201c86:	d58fe0ef          	jal	ra,ffffffffc02001de <__panic>
 ffffffffc0201c8a:	86be                	mv	a3,a5
 ffffffffc0201c8c:	00004617          	auipc	a2,0x4
 ffffffffc0201c90:	bcc60613          	addi	a2,a2,-1076 # ffffffffc0205858 <commands+0x590>
-ffffffffc0201c94:	20b00593          	li	a1,523
+ffffffffc0201c94:	21500593          	li	a1,533
 ffffffffc0201c98:	00004517          	auipc	a0,0x4
 ffffffffc0201c9c:	be850513          	addi	a0,a0,-1048 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201ca0:	d3efe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3868,7 +3869,7 @@ ffffffffc0201ca4:	00004697          	auipc	a3,0x4
 ffffffffc0201ca8:	eb468693          	addi	a3,a3,-332 # ffffffffc0205b58 <commands+0x890>
 ffffffffc0201cac:	00004617          	auipc	a2,0x4
 ffffffffc0201cb0:	c1460613          	addi	a2,a2,-1004 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201cb4:	20900593          	li	a1,521
+ffffffffc0201cb4:	21300593          	li	a1,531
 ffffffffc0201cb8:	00004517          	auipc	a0,0x4
 ffffffffc0201cbc:	bc850513          	addi	a0,a0,-1080 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201cc0:	d1efe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3884,7 +3885,7 @@ ffffffffc0201cde:	00004697          	auipc	a3,0x4
 ffffffffc0201ce2:	02268693          	addi	a3,a3,34 # ffffffffc0205d00 <commands+0xa38>
 ffffffffc0201ce6:	00004617          	auipc	a2,0x4
 ffffffffc0201cea:	bda60613          	addi	a2,a2,-1062 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201cee:	22600593          	li	a1,550
+ffffffffc0201cee:	23000593          	li	a1,560
 ffffffffc0201cf2:	00004517          	auipc	a0,0x4
 ffffffffc0201cf6:	b8e50513          	addi	a0,a0,-1138 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201cfa:	ce4fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3893,7 +3894,7 @@ ffffffffc0201cfe:	00004697          	auipc	a3,0x4
 ffffffffc0201d02:	d2a68693          	addi	a3,a3,-726 # ffffffffc0205a28 <commands+0x760>
 ffffffffc0201d06:	00004617          	auipc	a2,0x4
 ffffffffc0201d0a:	bba60613          	addi	a2,a2,-1094 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201d0e:	1fe00593          	li	a1,510
+ffffffffc0201d0e:	20800593          	li	a1,520
 ffffffffc0201d12:	00004517          	auipc	a0,0x4
 ffffffffc0201d16:	b6e50513          	addi	a0,a0,-1170 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201d1a:	cc4fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3925,7 +3926,7 @@ ffffffffc0201d6a:	00004697          	auipc	a3,0x4
 ffffffffc0201d6e:	07e68693          	addi	a3,a3,126 # ffffffffc0205de8 <commands+0xb20>
 ffffffffc0201d72:	00004617          	auipc	a2,0x4
 ffffffffc0201d76:	b4e60613          	addi	a2,a2,-1202 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201d7a:	24500593          	li	a1,581
+ffffffffc0201d7a:	24f00593          	li	a1,591
 ffffffffc0201d7e:	00004517          	auipc	a0,0x4
 ffffffffc0201d82:	b0250513          	addi	a0,a0,-1278 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201d86:	c58fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3934,7 +3935,7 @@ ffffffffc0201d8a:	00004697          	auipc	a3,0x4
 ffffffffc0201d8e:	04668693          	addi	a3,a3,70 # ffffffffc0205dd0 <commands+0xb08>
 ffffffffc0201d92:	00004617          	auipc	a2,0x4
 ffffffffc0201d96:	b2e60613          	addi	a2,a2,-1234 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201d9a:	24100593          	li	a1,577
+ffffffffc0201d9a:	24b00593          	li	a1,587
 ffffffffc0201d9e:	00004517          	auipc	a0,0x4
 ffffffffc0201da2:	ae250513          	addi	a0,a0,-1310 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201da6:	c38fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3943,7 +3944,7 @@ ffffffffc0201daa:	00004697          	auipc	a3,0x4
 ffffffffc0201dae:	ef668693          	addi	a3,a3,-266 # ffffffffc0205ca0 <commands+0x9d8>
 ffffffffc0201db2:	00004617          	auipc	a2,0x4
 ffffffffc0201db6:	b0e60613          	addi	a2,a2,-1266 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201dba:	21800593          	li	a1,536
+ffffffffc0201dba:	22200593          	li	a1,546
 ffffffffc0201dbe:	00004517          	auipc	a0,0x4
 ffffffffc0201dc2:	ac250513          	addi	a0,a0,-1342 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201dc6:	c18fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3952,7 +3953,7 @@ ffffffffc0201dca:	00004697          	auipc	a3,0x4
 ffffffffc0201dce:	ea668693          	addi	a3,a3,-346 # ffffffffc0205c70 <commands+0x9a8>
 ffffffffc0201dd2:	00004617          	auipc	a2,0x4
 ffffffffc0201dd6:	aee60613          	addi	a2,a2,-1298 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201dda:	21700593          	li	a1,535
+ffffffffc0201dda:	22100593          	li	a1,545
 ffffffffc0201dde:	00004517          	auipc	a0,0x4
 ffffffffc0201de2:	aa250513          	addi	a0,a0,-1374 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201de6:	bf8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3961,7 +3962,7 @@ ffffffffc0201dea:	00004697          	auipc	a3,0x4
 ffffffffc0201dee:	e6e68693          	addi	a3,a3,-402 # ffffffffc0205c58 <commands+0x990>
 ffffffffc0201df2:	00004617          	auipc	a2,0x4
 ffffffffc0201df6:	ace60613          	addi	a2,a2,-1330 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201dfa:	21500593          	li	a1,533
+ffffffffc0201dfa:	21f00593          	li	a1,543
 ffffffffc0201dfe:	00004517          	auipc	a0,0x4
 ffffffffc0201e02:	a8250513          	addi	a0,a0,-1406 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201e06:	bd8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3970,7 +3971,7 @@ ffffffffc0201e0a:	00004697          	auipc	a3,0x4
 ffffffffc0201e0e:	e2e68693          	addi	a3,a3,-466 # ffffffffc0205c38 <commands+0x970>
 ffffffffc0201e12:	00004617          	auipc	a2,0x4
 ffffffffc0201e16:	aae60613          	addi	a2,a2,-1362 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201e1a:	21400593          	li	a1,532
+ffffffffc0201e1a:	21e00593          	li	a1,542
 ffffffffc0201e1e:	00004517          	auipc	a0,0x4
 ffffffffc0201e22:	a6250513          	addi	a0,a0,-1438 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201e26:	bb8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3979,7 +3980,7 @@ ffffffffc0201e2a:	00004697          	auipc	a3,0x4
 ffffffffc0201e2e:	dfe68693          	addi	a3,a3,-514 # ffffffffc0205c28 <commands+0x960>
 ffffffffc0201e32:	00004617          	auipc	a2,0x4
 ffffffffc0201e36:	a8e60613          	addi	a2,a2,-1394 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201e3a:	21300593          	li	a1,531
+ffffffffc0201e3a:	21d00593          	li	a1,541
 ffffffffc0201e3e:	00004517          	auipc	a0,0x4
 ffffffffc0201e42:	a4250513          	addi	a0,a0,-1470 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201e46:	b98fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3988,7 +3989,7 @@ ffffffffc0201e4a:	00004697          	auipc	a3,0x4
 ffffffffc0201e4e:	dce68693          	addi	a3,a3,-562 # ffffffffc0205c18 <commands+0x950>
 ffffffffc0201e52:	00004617          	auipc	a2,0x4
 ffffffffc0201e56:	a6e60613          	addi	a2,a2,-1426 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201e5a:	21200593          	li	a1,530
+ffffffffc0201e5a:	21c00593          	li	a1,540
 ffffffffc0201e5e:	00004517          	auipc	a0,0x4
 ffffffffc0201e62:	a2250513          	addi	a0,a0,-1502 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201e66:	b78fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -3997,7 +3998,7 @@ ffffffffc0201e6a:	00004697          	auipc	a3,0x4
 ffffffffc0201e6e:	d7668693          	addi	a3,a3,-650 # ffffffffc0205be0 <commands+0x918>
 ffffffffc0201e72:	00004617          	auipc	a2,0x4
 ffffffffc0201e76:	a4e60613          	addi	a2,a2,-1458 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201e7a:	21100593          	li	a1,529
+ffffffffc0201e7a:	21b00593          	li	a1,539
 ffffffffc0201e7e:	00004517          	auipc	a0,0x4
 ffffffffc0201e82:	a0250513          	addi	a0,a0,-1534 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201e86:	b58fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4006,7 +4007,7 @@ ffffffffc0201e8a:	00004697          	auipc	a3,0x4
 ffffffffc0201e8e:	d1668693          	addi	a3,a3,-746 # ffffffffc0205ba0 <commands+0x8d8>
 ffffffffc0201e92:	00004617          	auipc	a2,0x4
 ffffffffc0201e96:	a2e60613          	addi	a2,a2,-1490 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201e9a:	21000593          	li	a1,528
+ffffffffc0201e9a:	21a00593          	li	a1,538
 ffffffffc0201e9e:	00004517          	auipc	a0,0x4
 ffffffffc0201ea2:	9e250513          	addi	a0,a0,-1566 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201ea6:	b38fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4015,7 +4016,7 @@ ffffffffc0201eaa:	00004697          	auipc	a3,0x4
 ffffffffc0201eae:	e0e68693          	addi	a3,a3,-498 # ffffffffc0205cb8 <commands+0x9f0>
 ffffffffc0201eb2:	00004617          	auipc	a2,0x4
 ffffffffc0201eb6:	a0e60613          	addi	a2,a2,-1522 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201eba:	22400593          	li	a1,548
+ffffffffc0201eba:	22e00593          	li	a1,558
 ffffffffc0201ebe:	00004517          	auipc	a0,0x4
 ffffffffc0201ec2:	9c250513          	addi	a0,a0,-1598 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201ec6:	b18fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4024,7 +4025,7 @@ ffffffffc0201eca:	00004697          	auipc	a3,0x4
 ffffffffc0201ece:	e1e68693          	addi	a3,a3,-482 # ffffffffc0205ce8 <commands+0xa20>
 ffffffffc0201ed2:	00004617          	auipc	a2,0x4
 ffffffffc0201ed6:	9ee60613          	addi	a2,a2,-1554 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201eda:	22300593          	li	a1,547
+ffffffffc0201eda:	22d00593          	li	a1,557
 ffffffffc0201ede:	00004517          	auipc	a0,0x4
 ffffffffc0201ee2:	9a250513          	addi	a0,a0,-1630 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201ee6:	af8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4033,7 +4034,7 @@ ffffffffc0201eea:	00004697          	auipc	a3,0x4
 ffffffffc0201eee:	b9e68693          	addi	a3,a3,-1122 # ffffffffc0205a88 <commands+0x7c0>
 ffffffffc0201ef2:	00004617          	auipc	a2,0x4
 ffffffffc0201ef6:	9ce60613          	addi	a2,a2,-1586 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201efa:	20000593          	li	a1,512
+ffffffffc0201efa:	20a00593          	li	a1,522
 ffffffffc0201efe:	00004517          	auipc	a0,0x4
 ffffffffc0201f02:	98250513          	addi	a0,a0,-1662 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201f06:	ad8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4042,7 +4043,7 @@ ffffffffc0201f0a:	00004697          	auipc	a3,0x4
 ffffffffc0201f0e:	e2668693          	addi	a3,a3,-474 # ffffffffc0205d30 <commands+0xa68>
 ffffffffc0201f12:	00004617          	auipc	a2,0x4
 ffffffffc0201f16:	9ae60613          	addi	a2,a2,-1618 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201f1a:	25800593          	li	a1,600
+ffffffffc0201f1a:	26200593          	li	a1,610
 ffffffffc0201f1e:	00004517          	auipc	a0,0x4
 ffffffffc0201f22:	96250513          	addi	a0,a0,-1694 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201f26:	ab8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4051,7 +4052,7 @@ ffffffffc0201f2a:	00004697          	auipc	a3,0x4
 ffffffffc0201f2e:	f8e68693          	addi	a3,a3,-114 # ffffffffc0205eb8 <commands+0xbf0>
 ffffffffc0201f32:	00004617          	auipc	a2,0x4
 ffffffffc0201f36:	98e60613          	addi	a2,a2,-1650 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201f3a:	24c00593          	li	a1,588
+ffffffffc0201f3a:	25600593          	li	a1,598
 ffffffffc0201f3e:	00004517          	auipc	a0,0x4
 ffffffffc0201f42:	94250513          	addi	a0,a0,-1726 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201f46:	a98fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4060,7 +4061,7 @@ ffffffffc0201f4a:	00004697          	auipc	a3,0x4
 ffffffffc0201f4e:	f3e68693          	addi	a3,a3,-194 # ffffffffc0205e88 <commands+0xbc0>
 ffffffffc0201f52:	00004617          	auipc	a2,0x4
 ffffffffc0201f56:	96e60613          	addi	a2,a2,-1682 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201f5a:	24800593          	li	a1,584
+ffffffffc0201f5a:	25200593          	li	a1,594
 ffffffffc0201f5e:	00004517          	auipc	a0,0x4
 ffffffffc0201f62:	92250513          	addi	a0,a0,-1758 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201f66:	a78fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4069,7 +4070,7 @@ ffffffffc0201f6a:	00004697          	auipc	a3,0x4
 ffffffffc0201f6e:	ed668693          	addi	a3,a3,-298 # ffffffffc0205e40 <commands+0xb78>
 ffffffffc0201f72:	00004617          	auipc	a2,0x4
 ffffffffc0201f76:	94e60613          	addi	a2,a2,-1714 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201f7a:	24700593          	li	a1,583
+ffffffffc0201f7a:	25100593          	li	a1,593
 ffffffffc0201f7e:	00004517          	auipc	a0,0x4
 ffffffffc0201f82:	90250513          	addi	a0,a0,-1790 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201f86:	a58fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4078,7 +4079,7 @@ ffffffffc0201f8a:	00004697          	auipc	a3,0x4
 ffffffffc0201f8e:	e9e68693          	addi	a3,a3,-354 # ffffffffc0205e28 <commands+0xb60>
 ffffffffc0201f92:	00004617          	auipc	a2,0x4
 ffffffffc0201f96:	92e60613          	addi	a2,a2,-1746 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201f9a:	24600593          	li	a1,582
+ffffffffc0201f9a:	25000593          	li	a1,592
 ffffffffc0201f9e:	00004517          	auipc	a0,0x4
 ffffffffc0201fa2:	8e250513          	addi	a0,a0,-1822 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201fa6:	a38fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4087,7 +4088,7 @@ ffffffffc0201faa:	00004697          	auipc	a3,0x4
 ffffffffc0201fae:	d8668693          	addi	a3,a3,-634 # ffffffffc0205d30 <commands+0xa68>
 ffffffffc0201fb2:	00004617          	auipc	a2,0x4
 ffffffffc0201fb6:	90e60613          	addi	a2,a2,-1778 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201fba:	22e00593          	li	a1,558
+ffffffffc0201fba:	23800593          	li	a1,568
 ffffffffc0201fbe:	00004517          	auipc	a0,0x4
 ffffffffc0201fc2:	8c250513          	addi	a0,a0,-1854 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201fc6:	a18fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4096,7 +4097,7 @@ ffffffffc0201fca:	00004697          	auipc	a3,0x4
 ffffffffc0201fce:	b7668693          	addi	a3,a3,-1162 # ffffffffc0205b40 <commands+0x878>
 ffffffffc0201fd2:	00004617          	auipc	a2,0x4
 ffffffffc0201fd6:	8ee60613          	addi	a2,a2,-1810 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201fda:	20800593          	li	a1,520
+ffffffffc0201fda:	21200593          	li	a1,530
 ffffffffc0201fde:	00004517          	auipc	a0,0x4
 ffffffffc0201fe2:	8a250513          	addi	a0,a0,-1886 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0201fe6:	9f8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4105,7 +4106,7 @@ ffffffffc0201fea:	00004697          	auipc	a3,0x4
 ffffffffc0201fee:	cce68693          	addi	a3,a3,-818 # ffffffffc0205cb8 <commands+0x9f0>
 ffffffffc0201ff2:	00004617          	auipc	a2,0x4
 ffffffffc0201ff6:	8ce60613          	addi	a2,a2,-1842 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0201ffa:	22000593          	li	a1,544
+ffffffffc0201ffa:	22a00593          	li	a1,554
 ffffffffc0201ffe:	00004517          	auipc	a0,0x4
 ffffffffc0202002:	88250513          	addi	a0,a0,-1918 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0202006:	9d8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4114,7 +4115,7 @@ ffffffffc020200a:	00004697          	auipc	a3,0x4
 ffffffffc020200e:	b4e68693          	addi	a3,a3,-1202 # ffffffffc0205b58 <commands+0x890>
 ffffffffc0202012:	00004617          	auipc	a2,0x4
 ffffffffc0202016:	8ae60613          	addi	a2,a2,-1874 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020201a:	21f00593          	li	a1,543
+ffffffffc020201a:	22900593          	li	a1,553
 ffffffffc020201e:	00004517          	auipc	a0,0x4
 ffffffffc0202022:	86250513          	addi	a0,a0,-1950 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0202026:	9b8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4123,7 +4124,7 @@ ffffffffc020202a:	00004697          	auipc	a3,0x4
 ffffffffc020202e:	ca668693          	addi	a3,a3,-858 # ffffffffc0205cd0 <commands+0xa08>
 ffffffffc0202032:	00004617          	auipc	a2,0x4
 ffffffffc0202036:	88e60613          	addi	a2,a2,-1906 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020203a:	21c00593          	li	a1,540
+ffffffffc020203a:	22600593          	li	a1,550
 ffffffffc020203e:	00004517          	auipc	a0,0x4
 ffffffffc0202042:	84250513          	addi	a0,a0,-1982 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0202046:	998fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4132,7 +4133,7 @@ ffffffffc020204a:	00004697          	auipc	a3,0x4
 ffffffffc020204e:	af668693          	addi	a3,a3,-1290 # ffffffffc0205b40 <commands+0x878>
 ffffffffc0202052:	00004617          	auipc	a2,0x4
 ffffffffc0202056:	86e60613          	addi	a2,a2,-1938 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020205a:	21b00593          	li	a1,539
+ffffffffc020205a:	22500593          	li	a1,549
 ffffffffc020205e:	00004517          	auipc	a0,0x4
 ffffffffc0202062:	82250513          	addi	a0,a0,-2014 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0202066:	978fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4141,7 +4142,7 @@ ffffffffc020206a:	00004697          	auipc	a3,0x4
 ffffffffc020206e:	b7668693          	addi	a3,a3,-1162 # ffffffffc0205be0 <commands+0x918>
 ffffffffc0202072:	00004617          	auipc	a2,0x4
 ffffffffc0202076:	84e60613          	addi	a2,a2,-1970 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020207a:	21a00593          	li	a1,538
+ffffffffc020207a:	22400593          	li	a1,548
 ffffffffc020207e:	00004517          	auipc	a0,0x4
 ffffffffc0202082:	80250513          	addi	a0,a0,-2046 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0202086:	958fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4150,7 +4151,7 @@ ffffffffc020208a:	00004697          	auipc	a3,0x4
 ffffffffc020208e:	c2e68693          	addi	a3,a3,-978 # ffffffffc0205cb8 <commands+0x9f0>
 ffffffffc0202092:	00004617          	auipc	a2,0x4
 ffffffffc0202096:	82e60613          	addi	a2,a2,-2002 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020209a:	21900593          	li	a1,537
+ffffffffc020209a:	22300593          	li	a1,547
 ffffffffc020209e:	00003517          	auipc	a0,0x3
 ffffffffc02020a2:	7e250513          	addi	a0,a0,2018 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc02020a6:	938fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4209,7 +4210,7 @@ ffffffffc02020fa:	00004697          	auipc	a3,0x4
 ffffffffc02020fe:	e3e68693          	addi	a3,a3,-450 # ffffffffc0205f38 <commands+0xc70>
 ffffffffc0202102:	00003617          	auipc	a2,0x3
 ffffffffc0202106:	7be60613          	addi	a2,a2,1982 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020210a:	1e500593          	li	a1,485
+ffffffffc020210a:	1ef00593          	li	a1,495
 ffffffffc020210e:	00003517          	auipc	a0,0x3
 ffffffffc0202112:	77250513          	addi	a0,a0,1906 # ffffffffc0205880 <commands+0x5b8>
 ffffffffc0202116:	8c8fe0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -4874,7 +4875,10 @@ ffffffffc020257a:	f04a                	sd	s2,32(sp)
 ffffffffc020257c:	ec4e                	sd	s3,24(sp)
 ffffffffc020257e:	e852                	sd	s4,16(sp)
 ffffffffc0202580:	e456                	sd	s5,8(sp)
+    // 1. 获取父进程 (from) 的 VMA 链表头
     list_entry_t *head = &from->mmap_list;
+
+    // 2. 遍历父进程 mmap_list 链表中的每一个 VMA 节点
     for (list_entry_t *p = list_prev(head); p != head; p = list_prev(p)) {
 ffffffffc0202582:	06858363          	beq	a1,s0,ffffffffc02025e8 <dup_mmap+0x78>
 ffffffffc0202586:	84ae                	mv	s1,a1
@@ -4886,11 +4890,15 @@ ffffffffc020258c:	0157b423          	sd	s5,8(a5) # fffffffffffff008 <end+0x3fd5a
 ffffffffc0202590:	0147b823          	sd	s4,16(a5)
         vma->vm_flags = vm_flags;
 ffffffffc0202594:	0137ac23          	sw	s3,24(a5)
-        struct vma_struct *vma = le2vma(p, list_link);
+        // 3. 为子进程 (to) 创建一个完全相同的 VMA
         struct vma_struct *copy = vma_create(vma->vm_start, vma->vm_end, vma->vm_flags);
         if (copy == NULL) return -E_NO_MEM;
+
+        // 4. 将新创建的 VMA 节点插入到子进程 (to) 的 mmap_list 链表中
         insert_vma_struct(to, copy);
 ffffffffc0202598:	e07ff0ef          	jal	ra,ffffffffc020239e <insert_vma_struct>
+
+        // 5. 复制 VMA 范围内映射的物理页；share = 0 → 深拷贝
         int ret = copy_range(to->pgdir, from->pgdir, vma->vm_start, vma->vm_end, 0);
 ffffffffc020259c:	ff043683          	ld	a3,-16(s0) # ff0 <_binary_obj___user_faultread_out_size-0x86c8>
 ffffffffc02025a0:	fe843603          	ld	a2,-24(s0)
@@ -4995,7 +5003,7 @@ ffffffffc0202642:	00004697          	auipc	a3,0x4
 ffffffffc0202646:	9de68693          	addi	a3,a3,-1570 # ffffffffc0206020 <commands+0xd58>
 ffffffffc020264a:	00003617          	auipc	a2,0x3
 ffffffffc020264e:	27660613          	addi	a2,a2,630 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202652:	0e000593          	li	a1,224
+ffffffffc0202652:	0ea00593          	li	a1,234
 ffffffffc0202656:	00004517          	auipc	a0,0x4
 ffffffffc020265a:	93250513          	addi	a0,a0,-1742 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc020265e:	b81fd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5056,7 +5064,7 @@ ffffffffc02026a2:	00004697          	auipc	a3,0x4
 ffffffffc02026a6:	b1668693          	addi	a3,a3,-1258 # ffffffffc02061b8 <commands+0xef0>
 ffffffffc02026aa:	00003617          	auipc	a2,0x3
 ffffffffc02026ae:	21660613          	addi	a2,a2,534 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc02026b2:	12400593          	li	a1,292
+ffffffffc02026b2:	12e00593          	li	a1,302
 ffffffffc02026b6:	00004517          	auipc	a0,0x4
 ffffffffc02026ba:	8d250513          	addi	a0,a0,-1838 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc02026be:	b21fd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5093,7 +5101,7 @@ ffffffffc02026f0:	00004697          	auipc	a3,0x4
 ffffffffc02026f4:	ac868693          	addi	a3,a3,-1336 # ffffffffc02061b8 <commands+0xef0>
 ffffffffc02026f8:	00003617          	auipc	a2,0x3
 ffffffffc02026fc:	1c860613          	addi	a2,a2,456 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202700:	12b00593          	li	a1,299
+ffffffffc0202700:	13500593          	li	a1,309
 ffffffffc0202704:	00004517          	auipc	a0,0x4
 ffffffffc0202708:	88450513          	addi	a0,a0,-1916 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc020270c:	ad3fd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5200,7 +5208,7 @@ ffffffffc02027d0:	00004697          	auipc	a3,0x4
 ffffffffc02027d4:	99868693          	addi	a3,a3,-1640 # ffffffffc0206168 <commands+0xea0>
 ffffffffc02027d8:	00003617          	auipc	a2,0x3
 ffffffffc02027dc:	0e860613          	addi	a2,a2,232 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc02027e0:	15100593          	li	a1,337
+ffffffffc02027e0:	15b00593          	li	a1,347
 ffffffffc02027e4:	00003517          	auipc	a0,0x3
 ffffffffc02027e8:	7a450513          	addi	a0,a0,1956 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc02027ec:	9f3fd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5237,7 +5245,7 @@ ffffffffc0202824:	00004697          	auipc	a3,0x4
 ffffffffc0202828:	83468693          	addi	a3,a3,-1996 # ffffffffc0206058 <commands+0xd90>
 ffffffffc020282c:	00003617          	auipc	a2,0x3
 ffffffffc0202830:	09460613          	addi	a2,a2,148 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202834:	13500593          	li	a1,309
+ffffffffc0202834:	13f00593          	li	a1,319
 ffffffffc0202838:	00003517          	auipc	a0,0x3
 ffffffffc020283c:	75050513          	addi	a0,a0,1872 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc0202840:	99ffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5246,7 +5254,7 @@ ffffffffc0202844:	00004697          	auipc	a3,0x4
 ffffffffc0202848:	89c68693          	addi	a3,a3,-1892 # ffffffffc02060e0 <commands+0xe18>
 ffffffffc020284c:	00003617          	auipc	a2,0x3
 ffffffffc0202850:	07460613          	addi	a2,a2,116 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202854:	14600593          	li	a1,326
+ffffffffc0202854:	15000593          	li	a1,336
 ffffffffc0202858:	00003517          	auipc	a0,0x3
 ffffffffc020285c:	73050513          	addi	a0,a0,1840 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc0202860:	97ffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5255,7 +5263,7 @@ ffffffffc0202864:	00004697          	auipc	a3,0x4
 ffffffffc0202868:	8ac68693          	addi	a3,a3,-1876 # ffffffffc0206110 <commands+0xe48>
 ffffffffc020286c:	00003617          	auipc	a2,0x3
 ffffffffc0202870:	05460613          	addi	a2,a2,84 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202874:	14700593          	li	a1,327
+ffffffffc0202874:	15100593          	li	a1,337
 ffffffffc0202878:	00003517          	auipc	a0,0x3
 ffffffffc020287c:	71050513          	addi	a0,a0,1808 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc0202880:	95ffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5264,7 +5272,7 @@ ffffffffc0202884:	00003697          	auipc	a3,0x3
 ffffffffc0202888:	7bc68693          	addi	a3,a3,1980 # ffffffffc0206040 <commands+0xd78>
 ffffffffc020288c:	00003617          	auipc	a2,0x3
 ffffffffc0202890:	03460613          	addi	a2,a2,52 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202894:	13300593          	li	a1,307
+ffffffffc0202894:	13d00593          	li	a1,317
 ffffffffc0202898:	00003517          	auipc	a0,0x3
 ffffffffc020289c:	6f050513          	addi	a0,a0,1776 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc02028a0:	93ffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5273,7 +5281,7 @@ ffffffffc02028a4:	00004697          	auipc	a3,0x4
 ffffffffc02028a8:	81c68693          	addi	a3,a3,-2020 # ffffffffc02060c0 <commands+0xdf8>
 ffffffffc02028ac:	00003617          	auipc	a2,0x3
 ffffffffc02028b0:	01460613          	addi	a2,a2,20 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc02028b4:	14200593          	li	a1,322
+ffffffffc02028b4:	14c00593          	li	a1,332
 ffffffffc02028b8:	00003517          	auipc	a0,0x3
 ffffffffc02028bc:	6d050513          	addi	a0,a0,1744 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc02028c0:	91ffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5282,7 +5290,7 @@ ffffffffc02028c4:	00003697          	auipc	a3,0x3
 ffffffffc02028c8:	7ec68693          	addi	a3,a3,2028 # ffffffffc02060b0 <commands+0xde8>
 ffffffffc02028cc:	00003617          	auipc	a2,0x3
 ffffffffc02028d0:	ff460613          	addi	a2,a2,-12 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc02028d4:	14000593          	li	a1,320
+ffffffffc02028d4:	14a00593          	li	a1,330
 ffffffffc02028d8:	00003517          	auipc	a0,0x3
 ffffffffc02028dc:	6b050513          	addi	a0,a0,1712 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc02028e0:	8fffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5291,7 +5299,7 @@ ffffffffc02028e4:	00003697          	auipc	a3,0x3
 ffffffffc02028e8:	7ac68693          	addi	a3,a3,1964 # ffffffffc0206090 <commands+0xdc8>
 ffffffffc02028ec:	00003617          	auipc	a2,0x3
 ffffffffc02028f0:	fd460613          	addi	a2,a2,-44 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc02028f4:	13c00593          	li	a1,316
+ffffffffc02028f4:	14600593          	li	a1,326
 ffffffffc02028f8:	00003517          	auipc	a0,0x3
 ffffffffc02028fc:	69050513          	addi	a0,a0,1680 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc0202900:	8dffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5300,7 +5308,7 @@ ffffffffc0202904:	00003697          	auipc	a3,0x3
 ffffffffc0202908:	7cc68693          	addi	a3,a3,1996 # ffffffffc02060d0 <commands+0xe08>
 ffffffffc020290c:	00003617          	auipc	a2,0x3
 ffffffffc0202910:	fb460613          	addi	a2,a2,-76 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202914:	14400593          	li	a1,324
+ffffffffc0202914:	14e00593          	li	a1,334
 ffffffffc0202918:	00003517          	auipc	a0,0x3
 ffffffffc020291c:	67050513          	addi	a0,a0,1648 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc0202920:	8bffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5309,7 +5317,7 @@ ffffffffc0202924:	00003697          	auipc	a3,0x3
 ffffffffc0202928:	77c68693          	addi	a3,a3,1916 # ffffffffc02060a0 <commands+0xdd8>
 ffffffffc020292c:	00003617          	auipc	a2,0x3
 ffffffffc0202930:	f9460613          	addi	a2,a2,-108 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202934:	13e00593          	li	a1,318
+ffffffffc0202934:	14800593          	li	a1,328
 ffffffffc0202938:	00003517          	auipc	a0,0x3
 ffffffffc020293c:	65050513          	addi	a0,a0,1616 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc0202940:	89ffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -5318,7 +5326,7 @@ ffffffffc0202944:	00003697          	auipc	a3,0x3
 ffffffffc0202948:	6cc68693          	addi	a3,a3,1740 # ffffffffc0206010 <commands+0xd48>
 ffffffffc020294c:	00003617          	auipc	a2,0x3
 ffffffffc0202950:	f7460613          	addi	a2,a2,-140 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0202954:	11c00593          	li	a1,284
+ffffffffc0202954:	12600593          	li	a1,294
 ffffffffc0202958:	00003517          	auipc	a0,0x3
 ffffffffc020295c:	63050513          	addi	a0,a0,1584 # ffffffffc0205f88 <commands+0xcc0>
 ffffffffc0202960:	87ffd0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -7286,16 +7294,17 @@ ffffffffc0203934:	73c8                	ld	a0,160(a5)
 ffffffffc0203936:	c20fd06f          	j	ffffffffc0200d56 <forkrets>
 
 ffffffffc020393a <destroy_mm>:
-    free_page(kva2page(mm->pgdir));
 }
 
 //lab5 function3 2413633 update copy_mm
+//dup_mmap拷贝中途失败逆序恢复
 static void destroy_mm(struct mm_struct *mm)
 {
 ffffffffc020393a:	1141                	addi	sp,sp,-16
 ffffffffc020393c:	e022                	sd	s0,0(sp)
 ffffffffc020393e:	e406                	sd	ra,8(sp)
 ffffffffc0203940:	842a                	mv	s0,a0
+    //解除该 `mm` 下所有已建立的虚拟页到物理页的映射
     exit_mmap(mm);
 ffffffffc0203942:	cabfe0ef          	jal	ra,ffffffffc02025ec <exit_mmap>
     return pa2page(PADDR(kva));
@@ -7321,7 +7330,9 @@ ffffffffc0203978:	10453503          	ld	a0,260(a0) # ffffffffc02a4a78 <pages>
 ffffffffc020397c:	9536                	add	a0,a0,a3
 ffffffffc020397e:	4585                	li	a1,1
 ffffffffc0203980:	c36fd0ef          	jal	ra,ffffffffc0200db6 <free_pages>
+    //释放 `setup_pgdir` 时分配的根页表页
     put_pgdir(mm);
+    //释放所有 `vma_struct` 节点以及 `mm_struct` 结构体本身
     mm_destroy(mm);
 ffffffffc0203984:	8522                	mv	a0,s0
 }
@@ -8053,7 +8064,7 @@ ffffffffc0203f08:	ad6fc0ef          	jal	ra,ffffffffc02001de <__panic>
     current->pgdir = mm ? PADDR(mm->pgdir) : boot_pgdir_pa;
 ffffffffc0203f0c:	00002617          	auipc	a2,0x2
 ffffffffc0203f10:	aa460613          	addi	a2,a2,-1372 # ffffffffc02059b0 <commands+0x6e8>
-ffffffffc0203f14:	17600593          	li	a1,374
+ffffffffc0203f14:	17f00593          	li	a1,383
 ffffffffc0203f18:	00002517          	auipc	a0,0x2
 ffffffffc0203f1c:	70050513          	addi	a0,a0,1792 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc0203f20:	abefc0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -8572,7 +8583,7 @@ ffffffffc020430e:	ed1fb0ef          	jal	ra,ffffffffc02001de <__panic>
 ffffffffc0204312:	86be                	mv	a3,a5
 ffffffffc0204314:	00001617          	auipc	a2,0x1
 ffffffffc0204318:	69c60613          	addi	a2,a2,1692 # ffffffffc02059b0 <commands+0x6e8>
-ffffffffc020431c:	16b00593          	li	a1,363
+ffffffffc020431c:	17400593          	li	a1,372
 ffffffffc0204320:	00002517          	auipc	a0,0x2
 ffffffffc0204324:	2f850513          	addi	a0,a0,760 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc0204328:	eb7fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -8851,7 +8862,7 @@ ffffffffc0204542:	4c6000ef          	jal	ra,ffffffffc0204a08 <schedule>
     panic("zombie process resumed");
 ffffffffc0204546:	00002617          	auipc	a2,0x2
 ffffffffc020454a:	17260613          	addi	a2,a2,370 # ffffffffc02066b8 <default_pmm_manager+0xd8>
-ffffffffc020454e:	26800593          	li	a1,616
+ffffffffc020454e:	27900593          	li	a1,633
 ffffffffc0204552:	00002517          	auipc	a0,0x2
 ffffffffc0204556:	0c650513          	addi	a0,a0,198 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc020455a:	c85fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -8860,7 +8871,7 @@ ffffffffc020455e:	00002697          	auipc	a3,0x2
 ffffffffc0204562:	12a68693          	addi	a3,a3,298 # ffffffffc0206688 <default_pmm_manager+0xa8>
 ffffffffc0204566:	00001617          	auipc	a2,0x1
 ffffffffc020456a:	35a60613          	addi	a2,a2,858 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020456e:	25100593          	li	a1,593
+ffffffffc020456e:	25e00593          	li	a1,606
 ffffffffc0204572:	00002517          	auipc	a0,0x2
 ffffffffc0204576:	0a650513          	addi	a0,a0,166 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc020457a:	c65fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -9111,7 +9122,7 @@ ffffffffc020475e:	00002697          	auipc	a3,0x2
 ffffffffc0204762:	f7a68693          	addi	a3,a3,-134 # ffffffffc02066d8 <default_pmm_manager+0xf8>
 ffffffffc0204766:	00001617          	auipc	a2,0x1
 ffffffffc020476a:	15a60613          	addi	a2,a2,346 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020476e:	2b400593          	li	a1,692
+ffffffffc020476e:	2cb00593          	li	a1,715
 ffffffffc0204772:	00002517          	auipc	a0,0x2
 ffffffffc0204776:	ea650513          	addi	a0,a0,-346 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc020477a:	a65fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -9120,7 +9131,7 @@ ffffffffc020477e:	00002697          	auipc	a3,0x2
 ffffffffc0204782:	f5268693          	addi	a3,a3,-174 # ffffffffc02066d0 <default_pmm_manager+0xf0>
 ffffffffc0204786:	00001617          	auipc	a2,0x1
 ffffffffc020478a:	13a60613          	addi	a2,a2,314 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020478e:	2b200593          	li	a1,690
+ffffffffc020478e:	2c900593          	li	a1,713
 ffffffffc0204792:	00002517          	auipc	a0,0x2
 ffffffffc0204796:	e8650513          	addi	a0,a0,-378 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc020479a:	a45fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -9133,7 +9144,7 @@ ffffffffc02047aa:	00002697          	auipc	a3,0x2
 ffffffffc02047ae:	f5e68693          	addi	a3,a3,-162 # ffffffffc0206708 <default_pmm_manager+0x128>
 ffffffffc02047b2:	00001617          	auipc	a2,0x1
 ffffffffc02047b6:	10e60613          	addi	a2,a2,270 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc02047ba:	2b500593          	li	a1,693
+ffffffffc02047ba:	2cc00593          	li	a1,716
 ffffffffc02047be:	00002517          	auipc	a0,0x2
 ffffffffc02047c2:	e5a50513          	addi	a0,a0,-422 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc02047c6:	a19fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -9152,7 +9163,7 @@ ffffffffc02047e6:	00002697          	auipc	a3,0x2
 ffffffffc02047ea:	f7268693          	addi	a3,a3,-142 # ffffffffc0206758 <default_pmm_manager+0x178>
 ffffffffc02047ee:	00001617          	auipc	a2,0x1
 ffffffffc02047f2:	0d260613          	addi	a2,a2,210 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc02047f6:	2b600593          	li	a1,694
+ffffffffc02047f6:	2cd00593          	li	a1,717
 ffffffffc02047fa:	00002517          	auipc	a0,0x2
 ffffffffc02047fe:	e1e50513          	addi	a0,a0,-482 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc0204802:	9ddfb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -9163,7 +9174,7 @@ ffffffffc020480c:	00002697          	auipc	a3,0x2
 ffffffffc0204810:	f7c68693          	addi	a3,a3,-132 # ffffffffc0206788 <default_pmm_manager+0x1a8>
 ffffffffc0204814:	00001617          	auipc	a2,0x1
 ffffffffc0204818:	0ac60613          	addi	a2,a2,172 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc020481c:	2b700593          	li	a1,695
+ffffffffc020481c:	2ce00593          	li	a1,718
 ffffffffc0204820:	00002517          	auipc	a0,0x2
 ffffffffc0204824:	df850513          	addi	a0,a0,-520 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc0204828:	9b7fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -9304,7 +9315,7 @@ ffffffffc0204916:	8082                	ret
         panic("cannot alloc idleproc.\n");
 ffffffffc0204918:	00002617          	auipc	a2,0x2
 ffffffffc020491c:	ee860613          	addi	a2,a2,-280 # ffffffffc0206800 <default_pmm_manager+0x220>
-ffffffffc0204920:	2cb00593          	li	a1,715
+ffffffffc0204920:	2e200593          	li	a1,738
 ffffffffc0204924:	00002517          	auipc	a0,0x2
 ffffffffc0204928:	cf450513          	addi	a0,a0,-780 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc020492c:	8b3fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -9313,7 +9324,7 @@ ffffffffc0204930:	00002697          	auipc	a3,0x2
 ffffffffc0204934:	f5068693          	addi	a3,a3,-176 # ffffffffc0206880 <default_pmm_manager+0x2a0>
 ffffffffc0204938:	00001617          	auipc	a2,0x1
 ffffffffc020493c:	f8860613          	addi	a2,a2,-120 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0204940:	2e100593          	li	a1,737
+ffffffffc0204940:	2f800593          	li	a1,760
 ffffffffc0204944:	00002517          	auipc	a0,0x2
 ffffffffc0204948:	cd450513          	addi	a0,a0,-812 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc020494c:	893fb0ef          	jal	ra,ffffffffc02001de <__panic>
@@ -9322,14 +9333,14 @@ ffffffffc0204950:	00002697          	auipc	a3,0x2
 ffffffffc0204954:	f0868693          	addi	a3,a3,-248 # ffffffffc0206858 <default_pmm_manager+0x278>
 ffffffffc0204958:	00001617          	auipc	a2,0x1
 ffffffffc020495c:	f6860613          	addi	a2,a2,-152 # ffffffffc02058c0 <commands+0x5f8>
-ffffffffc0204960:	2e000593          	li	a1,736
+ffffffffc0204960:	2f700593          	li	a1,759
 ffffffffc0204964:	00002517          	auipc	a0,0x2
 ffffffffc0204968:	cb450513          	addi	a0,a0,-844 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc020496c:	873fb0ef          	jal	ra,ffffffffc02001de <__panic>
         panic("create init_main failed.\n");
 ffffffffc0204970:	00002617          	auipc	a2,0x2
 ffffffffc0204974:	ec060613          	addi	a2,a2,-320 # ffffffffc0206830 <default_pmm_manager+0x250>
-ffffffffc0204978:	2da00593          	li	a1,730
+ffffffffc0204978:	2f100593          	li	a1,753
 ffffffffc020497c:	00002517          	auipc	a0,0x2
 ffffffffc0204980:	c9c50513          	addi	a0,a0,-868 # ffffffffc0206618 <default_pmm_manager+0x38>
 ffffffffc0204984:	85bfb0ef          	jal	ra,ffffffffc02001de <__panic>

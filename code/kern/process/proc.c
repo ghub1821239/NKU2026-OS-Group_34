@@ -88,6 +88,7 @@ void cpu_idle(void)
 {
     while (1)
     {
+        // 这里 1 号线程接棒
         if (current->need_resched)
         {
             schedule();
@@ -332,10 +333,14 @@ put_pgdir(struct mm_struct *mm)
 }
 
 //lab5 function3 2413633 update copy_mm
+//dup_mmap拷贝中途失败逆序恢复
 static void destroy_mm(struct mm_struct *mm)
 {
+    //解除该 `mm` 下所有已建立的虚拟页到物理页的映射
     exit_mmap(mm);
+    //释放 `setup_pgdir` 时分配的根页表页
     put_pgdir(mm);
+    //释放所有 `vma_struct` 节点以及 `mm_struct` 结构体本身
     mm_destroy(mm);
 }
 
@@ -343,7 +348,9 @@ static int copy_mm(uint32_t clone_flags, struct proc_struct *proc)
 {
     struct mm_struct *parent = current->mm, *mm = parent;
     if (parent == NULL) return 0;
+    // 普通的 fork
     if (!(clone_flags & CLONE_VM)) {
+        //创建新内存账本
         mm = mm_create();
         if (mm == NULL) return -E_NO_MEM;
         if (setup_pgdir(mm) != 0) {
@@ -351,6 +358,7 @@ static int copy_mm(uint32_t clone_flags, struct proc_struct *proc)
             return -E_NO_MEM;
         }
         lock_mm(parent);
+        //加锁深拷贝用户内存
         int ret = dup_mmap(mm, parent);
         unlock_mm(parent);
         if (ret != 0) {
@@ -358,6 +366,7 @@ static int copy_mm(uint32_t clone_flags, struct proc_struct *proc)
             return ret;
         }
     }
+    //如果是普通 fork，mm_count从 0 变成 1；如果是设置了 CLONE_VM 的线程共享场景，mm_count 会加 1（变为 2）
     mm_count_inc(mm);
     proc->mm = mm;
     proc->pgdir = PADDR(mm->pgdir);

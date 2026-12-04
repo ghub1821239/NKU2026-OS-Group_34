@@ -205,12 +205,22 @@ out:
 //lab5 function3 2413633
 int dup_mmap(struct mm_struct *to, struct mm_struct *from)
 {
+    // 1. 获取父进程 (from) 的 VMA 链表头
     list_entry_t *head = &from->mmap_list;
+
+    // 2. 遍历父进程 mmap_list 链表中的每一个 VMA 节点
     for (list_entry_t *p = list_prev(head); p != head; p = list_prev(p)) {
+        // 利用 le2vma 宏，从链表节点指针 p 还原出 vma_struct 结构体
         struct vma_struct *vma = le2vma(p, list_link);
+
+        // 3. 为子进程 (to) 创建一个完全相同的 VMA
         struct vma_struct *copy = vma_create(vma->vm_start, vma->vm_end, vma->vm_flags);
         if (copy == NULL) return -E_NO_MEM;
+
+        // 4. 将新创建的 VMA 节点插入到子进程 (to) 的 mmap_list 链表中
         insert_vma_struct(to, copy);
+
+        // 5. 复制 VMA 范围内映射的物理页；share = 0 → 深拷贝
         int ret = copy_range(to->pgdir, from->pgdir, vma->vm_start, vma->vm_end, 0);
         if (ret != 0) return ret;
     }

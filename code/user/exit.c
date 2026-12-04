@@ -19,6 +19,8 @@ main(void) {
         exit(magic);
     }
     else {
+        // 一个一个输出
+        // sys_putc 通过 syscall 开始
         cprintf("I am parent, fork a child pid %d\n",pid);
     }
     assert(pid > 0);

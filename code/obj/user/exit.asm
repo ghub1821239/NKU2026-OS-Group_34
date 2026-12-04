@@ -920,11 +920,11 @@ main(void) {
   800578:	b57ff0ef          	jal	ra,8000ce <fork>
   80057c:	c561                	beqz	a0,800644 <main+0xde>
   80057e:	842a                	mv	s0,a0
-        yield();
-        yield();
         exit(magic);
     }
     else {
+        // 一个一个输出
+        // sys_putc 通过 syscall 开始
         cprintf("I am parent, fork a child pid %d\n",pid);
   800580:	85aa                	mv	a1,a0
   800582:	00000517          	auipc	a0,0x0
@@ -976,7 +976,7 @@ main(void) {
   8005ee:	49668693          	addi	a3,a3,1174 # 800a80 <error_string+0x180>
   8005f2:	00000617          	auipc	a2,0x0
   8005f6:	44660613          	addi	a2,a2,1094 # 800a38 <error_string+0x138>
-  8005fa:	45ed                	li	a1,27
+  8005fa:	45f5                	li	a1,29
   8005fc:	00000517          	auipc	a0,0x0
   800600:	45450513          	addi	a0,a0,1108 # 800a50 <error_string+0x150>
   800604:	a1dff0ef          	jal	ra,800020 <__panic>
@@ -985,7 +985,7 @@ main(void) {
   80060c:	4a868693          	addi	a3,a3,1192 # 800ab0 <error_string+0x1b0>
   800610:	00000617          	auipc	a2,0x0
   800614:	42860613          	addi	a2,a2,1064 # 800a38 <error_string+0x138>
-  800618:	45f1                	li	a1,28
+  800618:	45f9                	li	a1,30
   80061a:	00000517          	auipc	a0,0x0
   80061e:	43650513          	addi	a0,a0,1078 # 800a50 <error_string+0x150>
   800622:	9ffff0ef          	jal	ra,800020 <__panic>
@@ -994,7 +994,7 @@ main(void) {
   80062a:	40a68693          	addi	a3,a3,1034 # 800a30 <error_string+0x130>
   80062e:	00000617          	auipc	a2,0x0
   800632:	40a60613          	addi	a2,a2,1034 # 800a38 <error_string+0x138>
-  800636:	45e1                	li	a1,24
+  800636:	45e9                	li	a1,26
   800638:	00000517          	auipc	a0,0x0
   80063c:	41850513          	addi	a0,a0,1048 # 800a50 <error_string+0x150>
   800640:	9e1ff0ef          	jal	ra,800020 <__panic>

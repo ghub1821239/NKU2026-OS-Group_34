@@ -222,6 +222,7 @@ qemu: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
 		-bios default \
 		-device loader,file=$(UCOREIMG),addr=0x80200000
 
+debug: private QEMU := /home/ubuntu/qemu-4.1.1/riscv64-softmmu/qemu-system-riscv64
 debug: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
 	$(V)$(QEMU) \
 		-machine virt \

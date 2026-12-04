@@ -381,19 +381,29 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
 }
 
 //lab5 function3 2413633
-int copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool share)
-{
+int copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool share) {
+    // 1. 按页粒度遍历虚拟地址区间，每次走一页 PGSIZE（一般 4K）
     for (uintptr_t va = start; va < end; va += PGSIZE) {
         pte_t *pte;
+        // 2. 在父进程页表 from 里找 va 对应的页表项 pte、对应的 Page 结构体
         struct Page *src = get_page(from, va, &pte);
+        // 该虚拟地址没有分配物理页（VMA 存在但还没缺页分配），跳过
         if (src == NULL) continue;
+
         struct Page *dst = src;
+
+        // 3. share == false：深拷贝，单独分配一页复制内容
         if (!share) {
             dst = alloc_page();
             if (dst == NULL) return -E_NO_MEM;
+            // page2kva：把 Page 转为内核虚拟地址，才能 memcpy
             memcpy(page2kva(dst), page2kva(src), PGSIZE);
         }
+
+        // 4. 把子进程 va 映射到 dst，权限只保留 PTE_U、R/W/X
         int ret = page_insert(to, dst, va, *pte & (PTE_U | PTE_R | PTE_W | PTE_X));
+
+        // 5. 插入失败清理：刚才新分配的页要释放，防止内存泄漏
         if (ret != 0) {
             if (!share) free_page(dst);
             return ret;

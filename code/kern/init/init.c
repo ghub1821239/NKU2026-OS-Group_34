@@ -36,11 +36,12 @@ int kern_init(void)
     idt_init(); // init interrupt descriptor table
 
     vmm_init();  // init virtual memory management
+    // 0 号搞完之后
     proc_init(); // init process table
 
     clock_init();  // init clock interrupt
     intr_enable(); // enable irq interrupt
-
+    // 1 号接棒
     cpu_idle(); // run idle process
 }
 
