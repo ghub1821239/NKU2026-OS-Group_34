@@ -640,7 +640,13 @@ int do_wait(int pid, int *code_store)
             if (pid != 0 && p->pid != pid) continue;
             has_child = 1;
             if (p->state != PROC_ZOMBIE) continue;
-            if (code_store) memcpy(code_store, &p->exit_code, sizeof(*code_store));
+            // lab5 challenge 2411557: copyout may need to split a COW page.
+            // Keep the zombie available for retry if validation/allocation fails.
+            if (code_store && !copy_to_user(current->mm, code_store,
+                                            &p->exit_code, sizeof(*code_store))) {
+                local_intr_restore(intr);
+                return -E_INVAL;
+            }
             // 删除掉 PID 查找的哈希表
             unhash_proc(p);
             // 删掉全局 link

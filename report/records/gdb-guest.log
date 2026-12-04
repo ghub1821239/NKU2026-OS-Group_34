@@ -1,0 +1,51 @@
+The target architecture is set to "riscv:rv64".
+0x0000000000001000 in ?? ()
+add symbol table from file "obj/__user_hello.out"
+Hardware assisted breakpoint 1 at 0x8000a2: file user/libs/syscall.c, line 19.
+Hardware assisted breakpoint 2 at 0xffffffffc0200d44: file kern/trap/trapentry.S, line 125.
+Hardware assisted breakpoint 3 at 0xffffffffc020531c: file kern/syscall/syscall.c, line 51.
+Hardware assisted breakpoint 4 at 0xffffffffc0200e0a: file kern/trap/trapentry.S, line 136.
+Hardware assisted breakpoint 5 at 0x8000a6: file user/libs/syscall.c, line 19.
+
+Breakpoint 1, 0x00000000008000a2 in syscall (num=num@entry=30) at user/libs/syscall.c:19
+19	    asm volatile (
+[guest before ecall]
+=> 0x8000a2 <syscall+44>:	ecall
+pc             0x8000a2	0x8000a2 <syscall+44>
+sp             0x7ffffe60	0x7ffffe60
+a0             0x1e	30
+a1             0x48	72
+
+Breakpoint 2, __alltraps () at kern/trap/trapentry.S:125
+125	    SAVE_ALL
+[guest trap entry]
+pc             0xffffffffc0200d44	0xffffffffc0200d44 <__alltraps>
+sepc           0x8000a2	8388770
+scause         0x8	8
+sstatus        0x8000000000046020	-9223372036854489056
+sscratch       0xffffffffc04c9000	-1068724224
+
+Breakpoint 3, syscall () at kern/syscall/syscall.c:51
+51	    struct pushregs *r = &current->tf->gpr;
+[guest kernel syscall]
+$1 = 0x8000a6
+$2 = 0x1e
+$3 = 0x48
+
+Breakpoint 4, __trapret () at kern/trap/trapentry.S:136
+136	    sret
+[guest before sret]
+=> 0xffffffffc0200e0a <__trapret+86>:	sret
+pc             0xffffffffc0200e0a	0xffffffffc0200e0a <__trapret+86>
+sepc           0x8000a6	8388774
+sstatus        0x8000000000046020	-9223372036854489056
+sscratch       0xffffffffc04c9000	-1068724224
+sp             0x7ffffe60	0x7ffffe60
+
+Breakpoint 5, 0x00000000008000a6 in syscall (num=0, num@entry=30) at user/libs/syscall.c:19
+19	    asm volatile (
+[guest after sret]
+=> 0x8000a6 <syscall+48>:	sd	a0,28(sp)
+pc             0x8000a6	0x8000a6 <syscall+48>
+sp             0x7ffffe60	0x7ffffe60
+a0             0x0	0

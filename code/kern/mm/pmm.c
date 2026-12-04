@@ -288,13 +288,14 @@ static inline void page_remove_pte(pde_t *pgdir, uintptr_t la, pte_t *ptep)
     if (*ptep & PTE_V)
     {
         struct Page *page = pte2page(*ptep);
-        page_ref_dec(page);
-        if (page_ref(page) == 0)
+        *ptep = 0;
+        asm volatile("" ::: "memory");
+        tlb_invalidate(pgdir, la);
+        asm volatile("" ::: "memory");
+        if (page_ref_dec(page) == 0)
         {
             free_page(page);
         }
-        *ptep = 0;
-        tlb_invalidate(pgdir, la);
     }
 }
 
@@ -342,7 +343,6 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
         {
             pd0 = page2kva(pde2page(pde1));
             // try to free all page tables
-            free_pd0 = 1;
             do
             {
                 pde0 = pd0[PDX0(d0start)];
@@ -360,19 +360,29 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
                     // free it only when all entry are already invalid
                     if (free_pt)
                     {
-                        free_page(pde2page(pde0));
                         pd0[PDX0(d0start)] = 0;
+                        asm volatile("" ::: "memory");
+                        flush_tlb();
+                        free_page(pde2page(pde0));
                     }
                 }
-                else
-                    free_pd0 = 0;
                 d0start += PTSIZE;
             } while (d0start != 0 && d0start < d1start + PDSIZE && d0start < end);
+            // lab5 challenge 2411557: other VMAs can use entries outside this range.
+            free_pd0 = 1;
+            for (int i = 0; i < NPDEENTRY; i++) {
+                if (pd0[i] & PTE_V) {
+                    free_pd0 = 0;
+                    break;
+                }
+            }
             // free level 0 page directory only when all pde0s in it are already invalid
             if (free_pd0)
             {
-                free_page(pde2page(pde1));
                 pgdir[PDX1(d1start)] = 0;
+                asm volatile("" ::: "memory");
+                flush_tlb();
+                free_page(pde2page(pde1));
             }
         }
         d1start += PDSIZE;
@@ -383,21 +393,30 @@ void exit_range(pde_t *pgdir, uintptr_t start, uintptr_t end)
 //lab5 function3 2413633
 int copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool share)
 {
+    // lab5 challenge 2411557: private fork shares data until the first write.
     for (uintptr_t va = start; va < end; va += PGSIZE) {
+        bool intr;
+        local_intr_save(intr);
         pte_t *pte;
         struct Page *src = get_page(from, va, &pte);
-        if (src == NULL) continue;
-        struct Page *dst = src;
-        if (!share) {
-            dst = alloc_page();
-            if (dst == NULL) return -E_NO_MEM;
-            memcpy(page2kva(dst), page2kva(src), PGSIZE);
+        if (src == NULL) {
+            local_intr_restore(intr);
+            continue;
         }
-        int ret = page_insert(to, dst, va, *pte & (PTE_U | PTE_R | PTE_W | PTE_X));
-        if (ret != 0) {
-            if (!share) free_page(dst);
-            return ret;
+        uint32_t perm = *pte & 0x3FF;
+        if (!share && (perm & (PTE_W | PTE_COW))) {
+            perm = (perm & ~PTE_W) | PTE_COW;
         }
+        int ret = page_insert(to, src, va, perm);
+        // Do not change the parent if allocating the child's page tables failed.
+        if (ret == 0 && !share && (*pte & PTE_W)) {
+            *pte = pte_create(page2ppn(src), perm);
+            asm volatile("" ::: "memory");
+            tlb_invalidate(from, va);
+            asm volatile("" ::: "memory");
+        }
+        local_intr_restore(intr);
+        if (ret != 0) return ret;
     }
     return 0;
 }

@@ -246,13 +246,78 @@ bool copy_from_user(struct mm_struct *mm, void *dst, const void *src, size_t len
     return 1;
 }
 
+// lab5 challenge 2411557: called for store page faults, including S-mode copyout.
+int cow_resolve(struct mm_struct *mm, uintptr_t addr)
+{
+    bool intr;
+    local_intr_save(intr);
+    int ret = -E_FAULT;
+    if (mm == NULL || !user_mem_check(mm, addr, 1, 1)) goto out;
+    uintptr_t va = ROUNDDOWN(addr, PGSIZE);
+    pte_t *pte = get_pte(mm->pgdir, va, 0);
+    if (pte == NULL || (*pte & (PTE_V | PTE_U | PTE_R | PTE_COW)) !=
+                        (PTE_V | PTE_U | PTE_R | PTE_COW) || (*pte & PTE_W)) goto out;
+
+    struct Page *old = pte2page(*pte);
+    uint32_t perm = ((*pte & 0x3FF) | PTE_W | PTE_R) & ~PTE_COW;
+    assert(page_ref(old) > 0);
+    if (page_ref(old) == 1) {
+        ret = page_insert(mm->pgdir, old, va, perm);
+    } else {
+        struct Page *page = alloc_page();
+        if (page == NULL) {
+            ret = -E_NO_MEM;
+            goto out;
+        }
+        memcpy(page2kva(page), page2kva(old), PGSIZE);
+        ret = page_insert(mm->pgdir, page, va, perm);
+        if (ret != 0) free_page(page);
+    }
+out:
+    local_intr_restore(intr);
+    return ret;
+}
+
 bool copy_to_user(struct mm_struct *mm, void *dst, const void *src, size_t len)
 {
-    if (!user_mem_check(mm, (uintptr_t)dst, len, 1))
-    {
-        return 0;
+    if (len == 0) return 1;
+    uintptr_t addr = (uintptr_t)dst;
+    if (len > (uintptr_t)-1 - addr) return 0;
+    if (mm == NULL) {
+        if (!user_mem_check(NULL, addr, len, 1)) return 0;
+        memcpy(dst, src, len);
+        return 1;
     }
-    memcpy(dst, src, len);
+    // Validate and translate again for each page; never write through a saved Page.
+    const char *input = src;
+    while (len != 0) {
+        bool intr;
+        local_intr_save(intr);
+        size_t part = PGSIZE - PGOFF(addr);
+        if (part > len) part = len;
+        if (!user_mem_check(mm, addr, part, 1)) {
+            local_intr_restore(intr);
+            return 0;
+        }
+        pte_t *pte = get_pte(mm->pgdir, addr, 0);
+        if (pte != NULL && (*pte & PTE_COW)) {
+            if (cow_resolve(mm, addr) != 0) {
+                local_intr_restore(intr);
+                return 0;
+            }
+            pte = get_pte(mm->pgdir, addr, 0);
+        }
+        if (pte == NULL || (*pte & (PTE_V | PTE_U | PTE_R | PTE_W)) !=
+                            (PTE_V | PTE_U | PTE_R | PTE_W)) {
+            local_intr_restore(intr);
+            return 0;
+        }
+        memcpy((char *)page2kva(pte2page(*pte)) + PGOFF(addr), input, part);
+        local_intr_restore(intr);
+        addr += part;
+        input += part;
+        len -= part;
+    }
     return 1;
 }
 
