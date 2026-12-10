@@ -100,9 +100,13 @@ extern struct mm_struct *check_mm_struct;
 void interrupt_handler(struct trapframe *tf)
 {
     if (((tf->cause << 1) >> 1) == IRQ_S_TIMER) {
+        // 先设置下一次时钟事件，再记录本次节拍。
         clock_set_next_event();
         ticks++;
-        if (current != NULL) current->need_resched = 1;
+        // 有当前进程时才把节拍交给调度框架，由它决定是否请求重新调度。
+        if (current != NULL) {
+            sched_class_proc_tick(current);
+        }
     } else {
         print_trapframe(tf);
     }

@@ -117,7 +117,7 @@ void proc_run(struct proc_struct *proc)
 }
 
 //lab5 function2 2411557 update alloc_proc
-//lab6 function1-1 YOUR CODE update alloc_proc 
+//lab6 function1-1 2414025 update alloc_proc 
 static struct proc_struct *alloc_proc(void)
 {
     struct proc_struct *proc = kmalloc(sizeof(*proc));
@@ -126,6 +126,16 @@ static struct proc_struct *alloc_proc(void)
         proc->pid = -1;
         proc->state = PROC_UNINIT;
         proc->pgdir = boot_pgdir_pa;
+
+        // 新进程尚未入队，链表节点先指向自身，时间片留待入队时分配。
+        proc->rq = NULL;
+        list_init(&proc->run_link);
+        proc->time_slice = 0;
+
+        // Stride 从独立的堆节点和零累计值开始，默认权重与 lab6_set_priority 一致。
+        skew_heap_init(&proc->lab6_run_pool);
+        proc->lab6_stride = 0;
+        proc->lab6_priority = 1;
     }
     return proc;
 }
