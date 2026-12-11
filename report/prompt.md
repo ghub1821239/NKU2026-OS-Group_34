@@ -79,3 +79,81 @@
 4. 调度请求仍在原有位置检查。来自用户态的中断在 `trap()` 返回路径中检查 `need_resched`，空闲进程则由 `cpu_idle()` 循环检查该标志。
 
 
+# 功能模块二：Round Robin
+
+## 2.1 static void RR_init(struct run_queue *rq);
+```md
+[prompt]
+你需要完成kern/schedule/default_sched.c 中static void RR_init(struct run_queue *rq);函数的实现，这个函数负责 Round Robin 算法的队列初始化功能。你只需要完成此函数相关的定义，除此之外不要更改其他文件、添加/修改其他的函数接口。
+[rely]
+参考sched.h 中的 struct run_queue 这个结构体，里面一些参数需要用到；
+list.h 中的 list_init()（把哨兵头节点初始化成空循环双向链表）；
+sched.c 中的 sched_init()（看调用方在调 RR_init 之前已经做了什么）。
+[guarantee]
+如果像时间片那个已经之前赋值过，就不应该再清零了；
+只补全这一个 init 函数，其他部分不做修改和新增
+[specification]
+post-condition:
+调用 list_init(&(rq->run_list))，使 rq->run_list 成为合法的空循环双向链表（prev、next 均指向自身，list_empty(&(rq->run_list)) 为真）、rq->proc_num == 0、rq->max_time_slice 保持调用前的值不变
+```
+
+## 2.2 RR_enqueue & RR_dequeue
+```md
+[prompt]
+你需要完成kern/schedule/default_sched.c 中RR_enqueue和RR_dequeue两个函数的实现，这两个函数主要负责维护可运行的进程。
+[rely]
+code/kern/schedule/sched.h 中的 struct run_queue：
+    list_entry_t run_list：运行队列的循环双向链表哨兵头
+    unsigned int proc_num：当前在队列中排队的进程数量
+    int max_time_slice：单次允许分配的最大时间片
+code/kern/process/proc.h 中的 struct proc_struct：
+    list_entry_t run_link：进程挂入运行队列用的内嵌链表节点
+    struct run_queue *rq：记录该进程当前归属的运行队列
+code/libs/list.h 中的循环双向链表辅助函数：
+    list_add_before()、list_del_init()。
+[guarantee]
+你只需要完成函数相关的定义，除此之外不要更改其他文件、添加/修改其他的函数接口。
+[specification] 
+Post-Condition：
+1. RR_enqueue(rq, proc)：
+先用 list_empty 看一下，防止重复进入
+调用 list_add_before将 proc->run_link 插入队列尾部
+若 proc->time_slice <= 0 || proc->time_slice > rq->max_time_slice，将 proc->time_slice 设为 rq->max_time_slice；若原本在 1 到 rq->max_time_slice 之间，则保持不变。
+设置 proc->rq = rq，并将 rq->proc_num 加 1。
+2. RR_dequeue(rq, proc)：
+用 list_empty 校验该进程确实属于当前运行队列。
+调用 list_del_init(&(proc->run_link))，将 proc->run_link 从链表中摘除并重新初始化为孤立节点，使出队后 list_empty(&(proc->run_link)) 重新为真。
+将 rq->proc_num - 1。
+```
+
+## 2.3 RR_pick_next
+```md
+[prompt]
+你需要完成kern/schedule/default_sched.c 中RR_pick_next函数的实现，主要是负责选择队首的可运行进程返回指针的
+[rely]
+sched.h 的 struct run_queue（run_list）
+proc.h 的 struct proc_struct（run_link）与宏 le2proc(le, member)
+list.h 的 list_next()（以及可选的 list_empty()）
+[guarantee]
+你只需要完成函数相关的定义，除此之外不要更改其他文件、添加/修改其他的函数接口。
+然后RR_pick_next 是只读操作，只返回队首进程指针，不会做任何增减操作
+[specification]
+Post-Condition：
+如果 run_link 为空那么就需要返回一个NULL，得让那边知道目前没有进程了，需要切换到 idleproc
+如果不为空正常的话那就拿出来队首的 le = list_next(&(rq->run_list))，返回 le2proc(le, run_link)
+```
+
+## 2.4 RR_proc_tick
+```md
+[prompt]
+你需要完成kern/schedule/default_sched.c 中RR_proc_tick函数的实现，主要是负责消耗当前进程的时间片，如果时间片为 0 那就需要让他让出来 cpu
+[rely]
+proc.h 中 struct proc_struct 的 int time_slice 和 volatile bool need_resched。
+sched.h 的 proc_tick 回调签名，以及 sched.c 中 sched_class_proc_tick()
+[guarantee]
+你只需要完成函数相关的定义，除此之外不要更改其他文件、添加/修改其他的函数接口。
+[specification]
+ost-Condition：
+若 proc->time_slice > 0，将 proc->time_slice - 1
+扣减后若 proc->time_slice <= 0（或 == 0），将 proc->need_resched 置为 1，从而让他能够让出 cpu
+```

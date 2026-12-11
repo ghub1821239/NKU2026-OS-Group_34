@@ -10,8 +10,8 @@
 // process's state in his life cycle
 enum proc_state
 {
-    PROC_UNINIT = 0, // uninitialized
-    PROC_SLEEPING,   // sleeping
+    PROC_UNINIT = 0, // 这个状态表示进程刚刚被分配相应的进程控制块，但还没有初始化，需要进一步的初始化才能进入PROC_RUNNABLE的状态。
+    PROC_SLEEPING,   // 这个状态表示进程正在等待某个事件的发生，通常由于等待锁的释放，或者主动交出CPU资源
     PROC_RUNNABLE,   // runnable(maybe running)
     PROC_ZOMBIE,     // almost dead, and wait parent proc to reclaim his resource
 };
@@ -46,7 +46,7 @@ struct proc_struct
     int pid;                                // Process ID
     int runs;                               // the running times of Proces
     uintptr_t kstack;                       // Process kernel stack
-    volatile bool need_resched;             // bool value: need to be rescheduled to release CPU?
+    volatile bool need_resched;             // bool value: need to be rescheduled to release CPU? 时间片归 0 时置 1，该换人了
     struct proc_struct *parent;             // the parent process
     struct mm_struct *mm;                   // Process's memory management field
     struct context context;                 // Switch here to run process
@@ -59,9 +59,9 @@ struct proc_struct
     int exit_code;                          // exit code (be sent to parent proc)
     uint32_t wait_state;                    // waiting state
     struct proc_struct *cptr, *yptr, *optr; // relations between processes
-    struct run_queue *rq;                   // running queue contains Process
-    list_entry_t run_link;                  // the entry linked in run queue
-    int time_slice;                         // time slice for occupying the CPU
+    struct run_queue *rq;                   // running queue contains Process 这个进程属于哪一个队列
+    list_entry_t run_link;                  // the entry linked in run queue 进程挂进就绪等待队列用的链表节点，哨兵
+    int time_slice;                         // time slice for occupying the CPU 对应的时间片
     skew_heap_entry_t lab6_run_pool;        // For lab6 only: the entry in the run pool
     uint32_t lab6_stride;                   // For lab6 only: the current stride of the process
     uint32_t lab6_priority;                 // For lab6 only: the priority of process, set by lab6_set_priority(uint32_t)
