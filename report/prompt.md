@@ -157,3 +157,136 @@ ost-Condition：
 若 proc->time_slice > 0，将 proc->time_slice - 1
 扣减后若 proc->time_slice <= 0（或 == 0），将 proc->need_resched 置为 1，从而让他能够让出 cpu
 ```
+
+# 功能模块三：Stride Scheduling（黄国天，2411557）
+
+## 3.1 斜堆、步长与时间片
+
+【prompt】
+
+在 `code/kern/schedule/default_sched_stride.c` 的模块三标记处实现 `proc_stride_comp_f`、`stride_init`、`stride_enqueue`、`stride_dequeue`、`stride_pick_next`、`stride_proc_tick`。将五个调度回调绑定到 `stride_sched_class`，名称为 `stride_scheduler`。用中文注释说明回绕比较和选中进程后的记账时机。
+
+【rely】
+
+参考 `sched.h` 的队列与调度类、`proc.h` 的 PCB 和 `le2proc`、`libs/skew_heap.h` 的斜堆操作、`tools/test_lab6.c` 的接口断言。斜堆的比较参数是内嵌节点，合并时用返回值是否等于 `-1` 判断先后。
+
+【guarantee】
+
+保留 `//lab6 function3 2411557`，保持已有接口。斜堆由运行队列持有，进程提供节点。调度类只选人和记账，上层负责出队与切换。
+
+【specification】
+
+**Pre-Condition**
+
+PCB 已初始化。调度框架在关中断期间操作队列，每次选中后紧接着对该进程调用一次出队。
+
+**Post-Condition**
+
+1. 初始化链表、空堆和计数，保留正的时间片上限，非正时补为 `MAX_TIME_SLICE`。入队检查重复，保留有效剩余时间片，越界或耗尽才重置。插入和删除均接收返回的新堆根，同步 `proc_num` 与 `proc->rq`，出队后清理节点。
+2. 两个 `uint32_t` 累计值先做无符号减法，再按有符号 32 位差值判序，返回 -1、0、1。取正的 `BIG_STRIDE < 2^31`，解释活跃进程累计值跨度须小于半个计数周期。考虑新建、长时间阻塞后重新入队的基准，正常轮转保留累计值。
+3. 空堆返回 `NULL`。非空选堆顶，每次选中只增加一次步长。权重 0 按 1 计算，`BIG_STRIDE / 权重` 的整数商至少取 1。选中时保持队列人数不变。
+4. 每个 tick 只扣一次正的剩余时间片，耗尽时置 `need_resched`，由统一出口调度。
+
+## 3.2 接通调度框架
+
+【prompt】
+
+核对当前分支的实际调用路径，补齐从启动、唤醒、时钟中断到切换进程的链路。默认选 Stride 并启动 `priority`，支持通过 Make 选择 RR、Stride 和扩展策略。
+
+【rely】
+
+查看 `kern/schedule/sched.c`、`default_sched.c`、`default_sched.h`、`kern/process/proc.c` 的 `user_main`、`Makefile` 的 `build-%` 和原评分单测。
+
+【guarantee】
+
+保留模块一、二已有代码与署名，仅补必要的衔接。保持 `TEST` 指定程序优先，保留原有编译参数和评分入口。
+
+【specification】
+
+**Pre-Condition**
+
+原分支的 `schedule()` 仍扫描 `proc_list`，RR 已实现五个回调，缺少导出的调度类，单测会传入清零的队列。
+
+**Post-Condition**
+
+1. 绑定 `default_sched_class`，名称为 `RR_scheduler`。RR 初始化仅在时间片上限非正时设默认值，出队后解除进程对队列的归属。
+2. `schedule()` 关中断并清除重调度标记，将仍可运行的非空闲进程重新入队，调用 `pick_next` 并将选中者出队。空队列回退到 `idleproc`。保留运行次数统计、按需切换和中断状态恢复。
+3. `sched_init()` 打印实际调度类。说明切换算法的构建命令，避免沿用上一种策略的目标文件。
+4. 评分时优先使用原交叉 GDB。找不到该工具时可在 Makefile 中回退到 `gdb-multiarch bin/kernel`，让调试器从内核 ELF 识别架构。保留命令行 `GDB=` 覆盖能力。
+
+# Challenge 1：基本调度算法与对照实验
+
+【prompt】
+
+在同一调度框架下增加 FIFO、非抢占 SJF、最高响应比优先 HRRN 和静态优先级调度。共用链表操作，分别实现选人和节拍规则。
+
+【rely】
+
+复用运行队列、`run_link`、`lab6_priority` 和系统节拍。普通进程由 `alloc_proc()` 清零初始化。测试可预设一次 CPU 执行段的预计长度。
+
+【guarantee】
+
+沿用五个调度回调。SJF 和 HRRN 使用独立的预计执行时长字段，普通进程缺少估计时给出正的默认值或依据历史估计。保持原优先级接口语义。
+
+【specification】
+
+**Pre-Condition**
+
+候选进程已就绪，同等条件按入队先后选择。允许任务分批到达。
+
+**Post-Condition**
+
+1. FIFO 取队首，SJF 取预计时长最小者，HRRN 取 `(等待时间 + 预计时长) / 预计时长` 最大者。用足够宽的整数交叉相乘比较，等待时间从本次入队开始累计。这三种策略运行至退出、阻塞或主动让出。
+2. 静态优先级策略优先选权重大的进程，同优先级按时间片轮转。所有算法都能处理空队列、单进程和重复调度，出入队后节点、归属和计数一致。
+
+# Challenge 2：简化 CFS
+
+【prompt】
+
+在 uCore 中实现按实际运行时间和权重分配 CPU 的简化 CFS，记录每个进程的虚拟运行时间，优先运行累计虚拟时间最少的进程。
+
+【rely】
+
+复用 `sched_class` 的节拍与入队回调、进程权重和运行队列。可添加 64 位虚拟时间和队列基准字段。
+
+【guarantee】
+
+仅在该调度类内部实现公平性规则。说明队列组织方式、抢占粒度及与完整 Linux CFS 的区别。
+
+【specification】
+
+**Pre-Condition**
+
+新进程的虚拟时间初始为零，队列维护单调不降的最小虚拟时间基准。
+
+**Post-Condition**
+
+1. 每实际运行一个 tick 才按权重反比增加虚拟时间，使用整数定点计算，处理零权重和舍入为零的情况。
+2. 结合运行中和排队进程推进基准。新建或唤醒进程的虚拟时间至少为当前基准，保留更大的已有值。
+3. 选择最小虚拟时间者，在规定的调度粒度上请求重调度，空队列返回 `NULL`。
+
+# 模块三与 Challenge 验证
+
+【prompt】
+
+在 `code/tools/` 编写独立的测试脚本。在临时副本构建测试内核，用 QEMU 调用上述七种调度类的真实回调进行确定性负载回放。另用正式内核运行原版 `priority.c`，执行 `make grade`。给出命令、原始结果、指标和适用场景。
+
+【rely】
+
+使用 `code/tools/test_lab6.c`、`code/tools/grade.sh` 的验收条件、`code/user/priority.c` 的五个子进程及各调度类接口。
+
+【guarantee】
+
+保持原评分脚本、单测和 `priority.c` 不变。测试代码独立于正常启动路径，失败时明确报告。区分回放的逻辑 tick、QEMU 实际累计工作量和理论比例。
+
+【specification】
+
+**Pre-Condition**
+
+各策略使用同一组到达时间、服务需求、预计时长和权重。每轮重建队列和 PCB。
+
+**Post-Condition**
+
+1. 断言空队列、单进程、时间片到期、出入队一致性、Stride 回绕及极端权重，检查各策略的关键选人顺序。用持续就绪的固定权重任务检验 Stride 与 CFS 长期份额。
+2. 至少覆盖长短作业同时到达、分批到达和不同权重竞争。统计首次响应、等待、周转时间和进程切换次数，给出各指标口径，说明每种策略的取舍。
+3. 对照 RR 与 Stride 的 `priority` 输出，记录各子进程 `acc` 和评分结果。解释相同初值、持续就绪且用满时间片时累计值跨度为何受最大步长约束，以及长期调度次数如何接近权重比例。只引用实际运行数据，记录复现的问题和修正方法。

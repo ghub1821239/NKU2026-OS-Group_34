@@ -6,6 +6,10 @@
 #include <assert.h>
 #include <default_sched.h>
 
+#ifndef LAB6_SCHED
+#define LAB6_SCHED stride_sched_class
+#endif
+
 // the list of timer
 static list_entry_t timer_list;
 
@@ -52,7 +56,7 @@ void sched_init(void)
 {
     list_init(&timer_list);
 
-    sched_class = &default_sched_class;
+    sched_class = &LAB6_SCHED;
 
     rq = &__rq;
     rq->max_time_slice = MAX_TIME_SLICE;
@@ -88,29 +92,22 @@ void wakeup_proc(struct proc_struct *proc)
 void schedule(void)
 {
     bool intr_flag;
-    list_entry_t *le, *last;
-    struct proc_struct *next = NULL;
+    struct proc_struct *next;
 
     local_intr_save(intr_flag);
     {
         current->need_resched = 0;
-        // start scanning after current; if current is idleproc, scan the whole list
-        last = (current == idleproc) ? &proc_list : &(current->list_link);
-        le = last;
-        do
+        // 运行中的普通进程已出队，只有仍就绪时才重新排队。
+        if (current->state == PROC_RUNNABLE)
         {
-            if ((le = list_next(le)) != &proc_list)
-            {
-                next = le2proc(le, list_link);
-                if (next->state == PROC_RUNNABLE)
-                {
-                    break;
-                }
-            }
-        } while (le != last);
-
-        // no runnable process: fall back to idleproc
-        if (next == NULL || next->state != PROC_RUNNABLE)
+            sched_class_enqueue(current);
+        }
+        next = sched_class_pick_next();
+        if (next != NULL)
+        {
+            sched_class_dequeue(next);
+        }
+        else
         {
             next = idleproc;
         }

@@ -44,6 +44,8 @@ struct run_queue
     int max_time_slice;
     // For lab6 only
     skew_heap_entry_t *lab6_run_pool;
+    uint64_t stride_floor;       // 最近一次选中的最小累计值，含回绕次数
+    uint64_t min_vruntime;       // CFS 的单调虚拟时间基准
 };
 
 void sched_init(void);

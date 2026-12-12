@@ -1,0 +1,88 @@
+--- replay ---
+sched class: stride_scheduler
+[bench] batch RR_scheduler n=4 response=26 wait=42 turnaround=70 switches=6 order=1234
+[bench] arrival RR_scheduler n=4 response=22 wait=35 turnaround=54 switches=5 order=1234
+[bench] weighted RR_scheduler n=4 response=30 wait=138 turnaround=190 switches=11 order=1234
+[bench] batch stride_scheduler n=4 response=16 wait=30 turnaround=58 switches=5 order=4321
+[bench] arrival stride_scheduler n=4 response=11 wait=22 turnaround=41 switches=4 order=1342
+[bench] weighted stride_scheduler n=4 response=30 wait=113 turnaround=165 switches=8 order=4321
+[bench] batch fifo_scheduler n=4 response=66 wait=66 turnaround=94 switches=3 order=1234
+[bench] arrival fifo_scheduler n=4 response=27 wait=27 turnaround=46 switches=3 order=1234
+[bench] weighted fifo_scheduler n=4 response=78 wait=78 turnaround=130 switches=3 order=1234
+[bench] batch sjf_scheduler n=4 response=15 wait=15 turnaround=43 switches=3 order=4231
+[bench] arrival sjf_scheduler n=4 response=17 wait=17 turnaround=36 switches=3 order=1432
+[bench] weighted sjf_scheduler n=4 response=78 wait=78 turnaround=130 switches=3 order=1234
+[bench] batch hrrn_scheduler n=4 response=59 wait=59 turnaround=87 switches=3 order=1423
+[bench] arrival hrrn_scheduler n=4 response=24 wait=24 turnaround=43 switches=3 order=1243
+[bench] weighted hrrn_scheduler n=4 response=78 wait=78 turnaround=130 switches=3 order=1234
+[bench] batch priority_scheduler n=4 response=26 wait=42 turnaround=70 switches=6 order=1234
+[bench] arrival priority_scheduler n=4 response=22 wait=35 turnaround=54 switches=5 order=1234
+[bench] weighted priority_scheduler n=4 response=70 wait=88 turnaround=140 switches=7 order=2431
+[bench] batch cfs_scheduler n=4 response=6 wait=29 turnaround=57 switches=16 order=1234
+[bench] arrival cfs_scheduler n=4 response=4 wait=31 turnaround=50 switches=17 order=1234
+[bench] weighted cfs_scheduler n=4 response=6 wait=119 turnaround=171 switches=44 order=1234
+[share] stride_scheduler ticks=1000,2000,4000
+[share] cfs_scheduler ticks=1000,2000,4000
+[priority share] stride_scheduler ticks=1000,2000,3000,4000,5000
+[sched test] PASS
+kernel_execve: pid = 2, name = "exit".
+exit pass.
+init check memory pass.
+--- stride ---
+sched class: stride_scheduler
+kernel_execve: pid = 2, name = "priority".
+main: pid 3, acc 360000, time 2010
+main: pid 4, acc 548000, time 2020
+main: pid 5, acc 724000, time 2020
+main: pid 6, acc 912000, time 2020
+main: pid 7, acc 1092000, time 2020
+sched result: 1 2 2 3 3
+init check memory pass.
+--- rr ---
+sched class: RR_scheduler
+kernel_execve: pid = 2, name = "priority".
+main: pid 3, acc 732000, time 2020
+main: pid 4, acc 720000, time 2020
+main: pid 5, acc 708000, time 2020
+main: pid 6, acc 724000, time 2020
+main: pid 7, acc 736000, time 2020
+sched result: 1 1 1 1 1
+init check memory pass.
+--- cfs ---
+sched class: cfs_scheduler
+kernel_execve: pid = 2, name = "priority".
+main: pid 3, acc 256000, time 2010
+main: pid 4, acc 492000, time 2010
+main: pid 5, acc 732000, time 2010
+main: pid 6, acc 964000, time 2010
+main: pid 7, acc 1204000, time 2010
+sched result: 1 2 3 4 5
+init check memory pass.
+--- fifo ---
+sched class: fifo_scheduler
+kernel_execve: pid = 2, name = "exit".
+exit pass.
+init check memory pass.
+--- sjf ---
+sched class: sjf_scheduler
+kernel_execve: pid = 2, name = "exit".
+exit pass.
+init check memory pass.
+--- hrrn ---
+sched class: hrrn_scheduler
+kernel_execve: pid = 2, name = "exit".
+exit pass.
+init check memory pass.
+--- priority ---
+sched class: priority_scheduler
+kernel_execve: pid = 2, name = "exit".
+exit pass.
+init check memory pass.
+--- make grade ---
+lab6 injection complete
+priority:                (3.2s)
+  -check result:                               -RR Scheduler:                             OK
+  -Stride Scheduler:                         OK
+OK
+  -check output:                             OK
+Total Score: 60/60

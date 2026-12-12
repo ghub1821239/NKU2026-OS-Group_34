@@ -21,6 +21,10 @@ RR_init(struct run_queue *rq)
 {
     list_init(&(rq->run_list));
     rq->proc_num = 0;
+    if (rq->max_time_slice <= 0)
+    {
+        rq->max_time_slice = MAX_TIME_SLICE;
+    }
 }
 
 //将进程加入运行队列尾部
@@ -43,6 +47,7 @@ RR_dequeue(struct run_queue *rq, struct proc_struct *proc)
 {
     assert(!list_empty(&(proc->run_link)) && proc->rq == rq);
     list_del_init(&(proc->run_link));
+    proc->rq = NULL;
     rq->proc_num--;
 }
 
@@ -71,3 +76,12 @@ RR_proc_tick(struct run_queue *rq, struct proc_struct *proc)
         proc->need_resched = 1;
     }
 }
+
+struct sched_class default_sched_class = {
+    .name = "RR_scheduler",
+    .init = RR_init,
+    .enqueue = RR_enqueue,
+    .dequeue = RR_dequeue,
+    .pick_next = RR_pick_next,
+    .proc_tick = RR_proc_tick,
+};

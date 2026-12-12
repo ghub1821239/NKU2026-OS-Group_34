@@ -30,7 +30,7 @@ endif
 HOSTCC		:= gcc
 HOSTCFLAGS	:= -Wall -O2
 
-GDB		:= $(GCCPREFIX)gdb
+GDB		:= $(if $(shell command -v $(GCCPREFIX)gdb),$(GCCPREFIX)gdb,gdb-multiarch)
 
 CC		:= $(GCCPREFIX)gcc
 CFLAGS  := -mcmodel=medany -O2 -std=gnu99 -Wno-unused
@@ -156,9 +156,23 @@ KSRCDIR		+= kern/init \
 			   kern/schedule \
 			   kern/syscall
 
-KCFLAGS		+= $(addprefix -I,$(KINCLUDE))
+# make SCHED=rr qemu 可切换策略。评分仍使用默认的 Stride。
+SCHED ?= stride
+ifeq ($(filter $(SCHED),rr stride fifo sjf hrrn priority cfs),)
+$(error Unknown SCHED=$(SCHED))
+endif
+SCHED_CLASS := $(if $(filter rr,$(SCHED)),default,$(SCHED))_sched_class
+KCFLAGS		+= $(addprefix -I,$(KINCLUDE)) -DLAB6_SCHED=$(SCHED_CLASS)
 
 $(call add_files_cc,$(call listf_cc,$(KSRCDIR)),kernel,$(KCFLAGS))
+
+# Make 默认不跟踪命令行参数的变化。切换策略时只需重编译 sched.o。
+SCHED_STAMP := $(OBJDIR)/.sched-$(SCHED)
+$(SCHED_STAMP):
+	@mkdir -p $(OBJDIR)
+	@$(RM) $(OBJDIR)/.sched-*
+	@touch $@
+$(OBJDIR)/kern/schedule/sched.o: $(SCHED_STAMP)
 
 KOBJS	= $(call read_packet,kernel libs)
 
@@ -213,26 +227,24 @@ TARGETS: $(TARGETS)
 
 QEMUOPTS = -hda $(UCOREIMG) -drive file=$(SWAPIMG),media=disk,cache=writeback
 
-.PHONY: qemu spike
+# -kernel 让 OpenSBI 得到正确的下一阶段入口。评分脚本也通过 print-qemu 读取启动命令。
+QEMU_BOOT = $(QEMU) -kernel $(UCOREIMG)
+
+.PHONY: qemu spike print-qemu print-GDB
+print-qemu:
+	@echo $(QEMU_BOOT)
+
+print-GDB:
+	@echo $(GDB) bin/kernel
+
 qemu: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
-#	$(V)$(QEMU) -kernel $(UCOREIMG) -nographic
-	$(V)$(QEMU) \
-		-machine virt \
-		-nographic \
-		-bios default \
-		-device loader,file=$(UCOREIMG),addr=0x80200000
+	$(V)$(QEMU_BOOT) -machine virt -nographic -bios default
 
 debug: $(UCOREIMG) $(SWAPIMG) $(SFSIMG)
-	$(V)$(QEMU) \
-		-machine virt \
-		-nographic \
-		-bios default \
-		-device loader,file=$(UCOREIMG),addr=0x80200000\
-		-s -S
+	$(V)$(QEMU_BOOT) -machine virt -nographic -bios default -s -S
 
 gdb:
-	riscv64-unknown-elf-gdb \
-    -ex 'file bin/kernel' \
+	$(GDB) bin/kernel \
     -ex 'set arch riscv:rv64' \
     -ex 'target remote localhost:1234'
 
