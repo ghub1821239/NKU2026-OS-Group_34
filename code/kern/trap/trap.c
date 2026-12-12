@@ -95,7 +95,7 @@ void print_regs(struct pushregs *gpr)
 
 extern struct mm_struct *check_mm_struct;
 
-//lab6 function1-2 YOUR CODE update interrupt_handler
+//lab6 function1-2 2414025 update interrupt_handler
 //lab3 2414025
 void interrupt_handler(struct trapframe *tf)
 {
